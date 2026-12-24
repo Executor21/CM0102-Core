@@ -11,8 +11,8 @@ Shared library for the CM Tools (Executor21): reads and writes the files of **Ch
 
 ## Νέο στην 1.0.0 (ελληνικά)
 
-- Ο κώδικας της βάσης που είχαν χωριστά το CM Database Tool και το CM Database Builder (μοντέλο βάσης, Check και Fix, load checks, Adapt και Re-slot, import/export, euro.cfg, ονόματα του exe, κενή βάση) ζει πλέον εδώ, στο `src/db/`. Ο patcher του exe (Start Year, Patch Manager) είναι στο `src/exe/`.
-- Οι εφαρμογές παίρνουν αντίγραφο με `node scripts/vendor.mjs <φάκελος εφαρμογής>` (πάει στο `src/cm0102-core/`, δεν το πειράζεις στο χέρι).
+- Ο κώδικας της βάσης που είχαν χωριστά το CM Database Tool και το CM Database Builder (μοντέλο βάσης, Check και Fix, load checks, Adapt και Re-slot, import/export, euro.cfg, ονόματα του exe, κενή βάση) ζει πλέον εδώ, στο `src/db/`. Ο patcher του exe (Start Year, Patch Manager) είναι στο `src/exe/` μαζί με το patch check (`check.js`). Το κείμενο και οι ημερομηνίες του `src/db/` χτίζονται πάνω στο `src/text.ts` και στο `src/calc/dates.ts` (δεν υπάρχει δεύτερος πίνακας Windows-1252).
+- Οι εφαρμογές παίρνουν αντίγραφο με `node scripts/vendor.mjs <φάκελος εφαρμογής>` (πάει στο `src/cm0102-core/`, δεν το πειράζεις στο χέρι). Το `ui/titlecase.js` (κεφαλαία στην αρχή κάθε λέξης των ετικετών) το παίρνουν όλες οι εφαρμογές με `node scripts/vendor.mjs <φάκελος εφαρμογής> titlecase [φάκελοι,...]` (προεπιλογή `src/renderer`).
 - Οι δύο διαφορές του Builder είναι διακόπτες στο `src/db/config.ts`.
 
 ## Νέο στην 0.2.0 (ελληνικά)

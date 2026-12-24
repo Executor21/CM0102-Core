@@ -1,4 +1,5 @@
-export declare function isLeap(y: number): boolean;
+import { isLeapYear } from "../calc/dates";
+export declare const isLeap: typeof isLeapYear;
 export declare function iso(y: number, m: number, d: number): string;
 /** Same logic as the Transfer Tool (Date::validate + Date::get). "" = no date. */
 export declare function dateGet(buf: Buffer, off: number): string;

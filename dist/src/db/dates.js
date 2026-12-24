@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isLeap = isLeap;
+exports.isLeap = void 0;
 exports.iso = iso;
 exports.dateGet = dateGet;
 exports.dayOfYear = dayOfYear;
@@ -8,9 +8,8 @@ exports.dateSet = dateSet;
 exports.validParts = validParts;
 exports.parseDate = parseDate;
 const binary_1 = require("./binary");
-function isLeap(y) {
-    return y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
-}
+const dates_1 = require("../calc/dates");
+exports.isLeap = dates_1.isLeapYear;
 function iso(y, m, d) {
     return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
@@ -23,34 +22,31 @@ function dateGet(buf, off) {
         return "";
     if (leap < 0 || leap > 1)
         leap = 0;
-    if (leap === 1 && !isLeap(year)) {
+    if (leap === 1 && !(0, exports.isLeap)(year)) {
         leap = 0;
         if (day > 58)
             day -= 1;
     }
-    else if (leap === 0 && isLeap(year)) {
+    else if (leap === 0 && (0, exports.isLeap)(year)) {
         leap = 1;
         if (day > 58)
             day += 1;
     }
     day = Math.max(0, Math.min(day, leap ? 365 : 364));
-    const d = new Date(Date.UTC(year, 0, 1 + day));
-    return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    const r = (0, dates_1.cmDateToYmd)({ day, year, leap }); // the day is inside the year and the flag agrees with it: always a date
+    return iso(r.year, r.month, r.day);
 }
 function dayOfYear(y, m, d) {
-    return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000);
+    return (0, dates_1.ymdToCmDate)(y, m, d).day;
 }
 function dateSet(buf, off, isoDate) {
     const [y, m, d] = isoDate.split("-").map(Number);
     buf.writeInt16LE(dayOfYear(y, m, d), off);
     buf.writeInt16LE(y, off + 2);
-    buf.writeInt32LE(isLeap(y) ? 1 : 0, off + 4);
+    buf.writeInt32LE((0, exports.isLeap)(y) ? 1 : 0, off + 4);
 }
 function validParts(y, m, d) {
-    if (!(m >= 1 && m <= 12 && d >= 1 && y >= 1 && y <= 9999))
-        return false;
-    const t = new Date(Date.UTC(y, m - 1, d));
-    return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+    return y >= 100 && y <= 9999 && (0, dates_1.isValidYmd)(y, m, d); // (years below 100 never were dates here)
 }
 /** Accepts YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YY. Returns ISO. */
 function parseDate(input) {

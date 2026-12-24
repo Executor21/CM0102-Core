@@ -1,5 +1,12 @@
 # Changelog — cm0102-core
 
+## 1.3.0
+- **Patch check in the library:** `src/exe/core/check.js` (with `src/exe/data/hookfalse.json`) is now here once; CM Start Year and CM Patch Manager carried two identical copies. Both apps already took the patcher, guard, start-year and database-names code from here (`src/cm0102-core/exe`); every patched exe they make is byte-identical to before (SHA-256 of 575 / 668 exes compared with the baseline of the old code).
+- **One `titlecase.js`:** `ui/titlecase.js` (capital letter at the start of every word of the short labels) was twelve identical copies in the apps (and four in CM3 Series Suite). `node scripts/vendor.mjs <app> titlecase [folders]` copies it into an app.
+- **One model of the database records:** the offsets, sizes and signs that `src/db/schema.ts` uses (staff, player, non-player, club) are tested against `schema.json` with the overlay of `src/schema.ts` (`test/db/model.test.ts`): a field cannot move in one and not in the other.
+- **Text and dates:** `src/db/text.ts` has no table of its own any more (it reads and writes with `src/text.ts`); `src/db/dates.ts` is built on `src/calc/dates.ts`. Same results (every byte, every day of every year 1895-9005 compared with the earlier code).
+- **Adapt To CM0102 and Re-slot count the clubs from index.dat**, like the database model since 1.2: the 1-3 extra rows after the clubs of October 2003, October 2004 (2004T), Summer 2004 and September 2005 are left out of the result (they are not clubs) and the report says so. The output for the other 67 databases is identical.
+
 ## 1.2.0
 - **Database fields with CM Database Tool's names and signs** (`recordLayout(schema, name, { dbNames: true })`, used by `Database` for database files only; saves and plain layouts are unchanged): `squad_number`, `formation_preferred`, `last_position`, `professional_status`, `training`, `plc` are read as signed bytes (255 = -1); staff `caps`, `goals`, `squad_type`, `class`, `valuation` and `year_of_birth` (schema.json calls it `age`; in a database it holds the year); the 21 non-player attributes (`attacking` ... `youngsters`); club `cash`, `attendance`, `min_attendance`, `max_attendance`. The old schema names stay usable as aliases (same bytes). `test/overlay.test.ts`.
 - `save.ts`: the rating fields of a save's player table are retyped without losing the other names of a field (aliases).

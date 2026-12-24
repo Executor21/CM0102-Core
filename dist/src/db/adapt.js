@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.countedClubs = countedClubs;
 exports.words = words;
 exports.similarity = similarity;
 exports.adaptPlan = adaptPlan;
@@ -104,6 +105,12 @@ function readIndex(ix) {
     }
     return out;
 }
+/** The club rows that index.dat counts: a few databases (October 2003, 2004T, Summer 2004, September 2005) have 1-3 extra rows after the clubs, which are not
+ *  clubs (the first national team is the row after the last counted club). Adapt and Re-slot work on the counted clubs only. */
+function countedClubs(idx, clubDat) {
+    const t = idx.find(e => e.file === "club.dat");
+    return t && t.count > 0 && t.count * CLUB < clubDat.length ? clubDat.subarray(0, t.count * CLUB) : clubDat;
+}
 // ---- words ------------------------------------------------------------------------------------------------------------------
 const STOP = new Set(["the", "of", "a", "de", "da", "do", "and", "&"]);
 /** the words of a name, with the spellings that differ between the game's databases made equal */
@@ -172,7 +179,7 @@ function adaptPlan(dir, gameData, dbExe) {
     if (ix.readInt32LE(0) > 0)
         blockers.push("index.dat has reserve national competitions (header field above 0): this database cannot get new competitions");
     const nationB = rd(dir, "nation.dat"), compB = rd(dir, "club_comp.dat"), ncompB = rd(dir, "nation_comp.dat"), awardB = rd(dir, "staff_comp.dat");
-    const colourB = rd(dir, "colour.dat"), contB = rd(dir, "continent.dat", true), clubB = rd(dir, "club.dat");
+    const colourB = rd(dir, "colour.dat"), contB = rd(dir, "continent.dat", true), clubB = countedClubs(idx, rd(dir, "club.dat"));
     const have = {
         nation: names(nationB, NATION, 4, 51), comp: [...names(compB, COMP, 4, 51), ...names(ncompB, COMP, 4, 51)], award: names(awardB, AWARD, 4, 51),
         colour: names(colourB, COLOUR, 4, 51), continent: names(contB, CONTINENT, 4, 51), club: names(clubB, CLUB, 4, 51),
@@ -734,6 +741,14 @@ function adaptApply(dir, outDir, choices, opts = {}) {
         F[f] = Buffer.from(rd(dir, f));
     const changed = new Set(["index.dat"]);
     const report = [];
+    {
+        const cl = countedClubs(readIndex(ixB), F["club.dat"]);
+        if (cl.length !== F["club.dat"].length) {
+            report.push(`club.dat holds ${(F["club.dat"].length - cl.length) / CLUB} row(s) after the ${cl.length / CLUB} clubs that index.dat counts: they are not clubs and are left out`);
+            F["club.dat"] = Buffer.from(cl);
+            changed.add("club.dat");
+        }
+    }
     const set = (b, o, v, n) => (0, text_1.encodeText)(v, n).copy(b, o);
     const newComps = [], newAwards = [], newColours = [];
     const nationality = names(F["nation.dat"], NATION, 87, 26).map(plain), nationName = names(F["nation.dat"], NATION, 4, 51);

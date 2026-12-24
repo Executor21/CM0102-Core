@@ -89,6 +89,12 @@ export interface AdaptResult {
         note: string;
     };
 }
+/** The club rows that index.dat counts: a few databases (October 2003, 2004T, Summer 2004, September 2005) have 1-3 extra rows after the clubs, which are not
+ *  clubs (the first national team is the row after the last counted club). Adapt and Re-slot work on the counted clubs only. */
+export declare function countedClubs(idx: {
+    file: string;
+    count: number;
+}[], clubDat: Buffer): Buffer;
 /** the words of a name, with the spellings that differ between the game's databases made equal */
 export declare function words(s: string): Set<string>;
 export declare function similarity(a: Set<string>, b: Set<string>): number;
