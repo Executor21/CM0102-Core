@@ -1,0 +1,120 @@
+import * as S from "./schema";
+export interface Table {
+    pos: number;
+    name: string;
+    tid: number;
+    count: number;
+    offset: number;
+    version: number;
+}
+export type Member = [number, number];
+export declare class Database {
+    dir: string;
+    index: Buffer;
+    tables: Table[];
+    byTid: Map<number, Table>;
+    problems: string[];
+    badFiles: Set<string>;
+    layout: "v1" | "v2";
+    L: S.Layout;
+    sbuf: Buffer;
+    tail: Buffer;
+    nStaff: number;
+    nNp: number;
+    nPl: number;
+    nPf: number;
+    nbuf: Buffer;
+    cbuf: Buffer;
+    ncbuf: Buffer;
+    nDom: number;
+    nNat: number;
+    names: Record<S.NameKind, Buffer>;
+    nameList: Record<S.NameKind, string[]>;
+    nations: string[];
+    nationId: Map<string, number>;
+    clubNames: string[];
+    clubShort: string[];
+    clubId: Map<string, number>;
+    comps: string[];
+    compId: Map<string, number>;
+    dirty: Set<string>;
+    /** other whole files to write on save() (same backup / journal / atomic replace), e.g. staff_history.dat from the editor */
+    extra: Map<string, Buffer<ArrayBufferLike>>;
+    private _members;
+    constructor(dir: string);
+    p(n: string): string;
+    readFile(n: string): Buffer;
+    private need;
+    private validate;
+    private loadStaff;
+    get npOff(): number;
+    get plOff(): number;
+    get pfOff(): number;
+    so(sid: number): number;
+    /** offset of the player record of a staff member, or -1 */
+    po(sid: number): number;
+    /** offset of the non-player record of a staff member, or -1 */
+    nOff(sid: number): number;
+    hasNp(sid: number): boolean;
+    private readNames;
+    nameText(k: S.NameKind, idx: number): string;
+    clubName(cid: number): string;
+    nationName(i: number): string;
+    compName(i: number): string;
+    clubBuf(cid: number): [Buffer, number] | null;
+    fullName(sid: number): string;
+    members(): Map<number, Member[]>;
+    resetMembers(): void;
+    /** returns the 71 roster slots and the staff ids that did not fit */
+    static buildRoster(members: Member[]): {
+        slots: number[];
+        failed: number[];
+    };
+    rosterSlots(cid: number): number[];
+    /** Minimal roster edit: drop people who left (squad list closed up, order kept), place newcomers in the first free slot. */
+    updateRoster(cid: number, members: Member[]): void;
+    /** the roster section of a slot */
+    static section(i: number): string;
+    static sectionsHeld(slots: number[]): Map<number, Set<string>>;
+    /** do the sections a person holds match what his job takes? */
+    static sectionsFit(job: number, held: Set<string>): boolean;
+    writeRoster(cid: number, slots: number[]): void;
+    private derivedCounts;
+    /** the club's stored list differs from what its people take: someone missing or extra, or someone in the places of another job */
+    rosterDiffers(cid: number, members: Member[]): boolean;
+    derivedProblems(): {
+        rosters: number;
+        names: number;
+        nations: number;
+    };
+    /** Recomputes the club rosters (minimal edit) and the nation counters from the people (name weights are left alone). Call save() afterwards. */
+    repairDerived(): {
+        rosters: number;
+        names: number;
+        nations: number;
+    };
+    private nameMap;
+    private nameBack;
+    nameIndex(kind: S.NameKind, text: string, nation: number): number | null;
+    /** appends one name record; the table grows in large steps (Buffer.concat for every new name copied the whole table each time) */
+    private appendName;
+    getName(kind: S.NameKind, text: string, nation: number): number;
+    /** one person fewer uses this name: nothing to change, the name row keeps its weight (see derivedCounts) */
+    dropName(_kind: S.NameKind, _idx: number): void;
+    bumpNation(nid: number, delta: number): void;
+    setIndex(tid: number, count?: number, offset?: number): void;
+    syncIndex(): void;
+    /** Writes only changed files (atomically). Returns the backup folder or null when nothing changed. */
+    /** Builder: checked before every write (throws when the change would make the game stop at its start); `after` runs when the write is done */
+    static guard: ((db: Database) => void) | null;
+    static after: ((db: Database) => void) | null;
+    save(backup?: boolean, keepJournal?: boolean): string | null;
+}
+/** marker file that exists while a write is in progress (or was interrupted) */
+export declare const JOURNAL = "cm0102db_writing.json";
+export declare function readJournal(dir: string): {
+    backup: string;
+    started: string;
+    files: string[];
+} | null;
+export declare function clearJournal(dir: string): void;

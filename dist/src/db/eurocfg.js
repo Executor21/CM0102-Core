@@ -1,0 +1,45 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.filterEuroCfg = filterEuroCfg;
+exports.euroNations = euroNations;
+const low = (s) => s.trim().toLowerCase();
+/** Looks at every header of the file: `nations` are the European nations of the database (name and number of clubs). Unsafe headers and their club lists are left out. */
+function filterEuroCfg(raw, nations) {
+    const nl = raw.includes("\r\n") ? "\r\n" : "\n", out = [], dropped = [];
+    let keep = false, kept = 0;
+    for (const line of raw.split(/\r?\n/)) {
+        if (line.startsWith("*")) {
+            const t = low(line), hit = nations.filter(n => n.name && t.includes(n.name));
+            keep = hit.length === 1 && hit[0].clubs > 0;
+            if (keep)
+                kept++;
+            else
+                dropped.push({ header: line.trim(), why: hit.length === 0 ? "no European nation of this name" : hit.length > 1 ? `its name holds the names of ${hit.length} nations (${hit.map(h => h.name).join(", ")})` : "the nation has no clubs" });
+        }
+        if (keep)
+            out.push(line);
+    }
+    return { text: out.join(nl) + (out.length ? nl : ""), kept, dropped };
+}
+/** the European nations of a database: nation.dat (290-byte rows, name +4, continent +113) and the clubs per nation (club.dat, 581-byte rows, nation +83) */
+function euroNations(nbuf, cbuf, nameOf) {
+    const NATION = 290, CLUB = 581, count = new Map();
+    for (let r = 0; r * CLUB + CLUB <= cbuf.length; r++) {
+        const n = cbuf.readInt32LE(r * CLUB + 83);
+        count.set(n, (count.get(n) ?? 0) + 1);
+    }
+    const n = Math.floor(nbuf.length / NATION);
+    let eng = -1;
+    for (let i = 0; i < n; i++)
+        if (low(nameOf(i)) === "england") {
+            eng = i;
+            break;
+        }
+    if (eng < 0)
+        return [];
+    const euro = nbuf.readInt32LE(eng * NATION + 113), out = [];
+    for (let i = 0; i < n; i++)
+        if (nbuf.readInt32LE(i * NATION + 113) === euro)
+            out.push({ name: low(nameOf(i)), clubs: count.get(i) ?? 0 });
+    return out;
+}

@@ -1,18 +1,27 @@
 {
   "name": "cm0102-core",
-  "version": "0.2.0",
-  "description": "Shared library for Championship Manager 01/02 and CM 01/02 Bosman Edition files: saved games (.sav, compressed and stored), database files (Data/*.dat) with named fields from the Bosman Edition schema, and the game's own calculations",
+  "version": "1.0.0",
+  "description": "Shared library of the CM tools: saves, databases (Data folder), exe patches, checks",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
-  "files": ["dist/src", "schema"],
+  "files": [
+    "dist/src",
+    "schema"
+  ],
   "scripts": {
+    "typecheck": "tsc --noEmit -p .",
     "build": "tsc -p .",
-    "test": "tsc -p . && node --test \"dist/test/*.test.js\""
+    "test": "node scripts/test.mjs"
   },
   "license": "MIT",
   "author": "Executor21",
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "unzipper": "^0.10.14"
   }
 }

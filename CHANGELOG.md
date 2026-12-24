@@ -1,5 +1,17 @@
 # Changelog — cm0102-core
 
+## 1.0.0
+- **One library for the apps.** The code that CM Database Tool and CM Database Builder both carried (about 30 identical files and 10 that had drifted apart) now lives here once:
+  - `src/db/` (Node only; Buffer and fs): the database model (`Database`, schema constants, Windows-1252 text, dates), rows, the editor / world / extras / tools API, xlsx / csv import and export, compare and merge, Check and Fix (`validate`, `fixers`, `fixers2`, `fixers3`), the load checks (`loadchecks`, `loaddata`), Adapt To CM0102 and Re-slot (`adapt`, `reslot`), the Big On-Off Switch, euro.cfg (`eurocfg`), exe key names (`exenames`, `gameexe`, `gamekeys`, `keysites`), blank databases (`blank`, `blank_template.json`).
+  - `src/exe/`: the exe patcher of CM Start Year and CM Patch Manager (`patcher`, `guard`, `startyear`, `dbnames`) with their data files.
+  - The save/database reader of 0.2 (renderer-safe, schema.json driven) is unchanged.
+- Where the two apps differed on purpose there is one switch in `src/db/config.ts` (default = CM Database Tool): `blankKeepsLastSeason` (the Builder keeps the latest season of every competition history in a blank database and recomputes wrong counters) and `dbnames.setRoomAbove(n)` (the Builder leaves 16 KB of empty room above the new names in the exe).
+- The Builder's additions are in for both apps: `importPeople` (merge by name and date of birth), club filters by condition, continent in the nation record, `withKeyRename`, write hooks `Database.guard` / `Database.after`.
+- `node scripts/vendor.mjs <app folder> [db,exe]` copies the shared source into `<app>/src/cm0102-core/` (the apps bundle it with esbuild; the copy is never edited by hand).
+- Tests: the 140 tests of CM Database Tool 6.1 moved to `test/db/` (they need `CM_CLEAN_DATA`, the Data folder of a clean CM0102, for 13 of them), plus the 63 of 0.2. `npm test`.
+- No behaviour change for any app; checked by running the same operations (load, save, Check, Fix, Adapt, export) on 71 databases with the old and the new code.
+- Known, not changed here: CM Database Tool counts club rows from the file length instead of index.dat in four databases (October 2003, 2004T, Summer 2004, September 2005), which shifts the three national-team places of those; the schema-driven `Database` of 0.2 is right.
+
 ## 0.2.0
 - Game profiles: `detectGame` recognises Championship Manager 01/02 and the Bosman Edition (version, exe, schema, databases, saves folders, rules).
 - Database profiles: `databaseProfile` (name from the SHA-256 of club.dat and staff.dat, season, date year, staff format, own exe, ok/warn/no per game).

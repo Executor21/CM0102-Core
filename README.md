@@ -1,4 +1,4 @@
-# cm0102-core 0.2.0
+# cm0102-core 1.0.0
 
 Shared library for the CM Tools (Executor21): reads and writes the files of **Championship Manager 01/02** and
 **CM 01/02 Bosman Edition**. TypeScript, no runtime dependencies, no GUI.
@@ -8,6 +8,12 @@ Shared library for the CM Tools (Executor21): reads and writes the files of **Ch
 > (1-20 με το CA του ίδιου του παίκτη, ηλικίες, ημερομηνίες, θέσεις, κείμενο). Κάθε εγγραφή: προσωρινό αρχείο,
 > έλεγχος, backup, ατομική αντικατάσταση. Τα CM Scout, CM Database Tool και Real Players Editor δεν αλλάζουν·
 > μπορούν να την υιοθετήσουν σταδιακά. Ο Save Editor θα χτιστεί πάνω της.
+
+## Νέο στην 1.0.0 (ελληνικά)
+
+- Ο κώδικας της βάσης που είχαν χωριστά το CM Database Tool και το CM Database Builder (μοντέλο βάσης, Check και Fix, load checks, Adapt και Re-slot, import/export, euro.cfg, ονόματα του exe, κενή βάση) ζει πλέον εδώ, στο `src/db/`. Ο patcher του exe (Start Year, Patch Manager) είναι στο `src/exe/`.
+- Οι εφαρμογές παίρνουν αντίγραφο με `node scripts/vendor.mjs <φάκελος εφαρμογής>` (πάει στο `src/cm0102-core/`, δεν το πειράζεις στο χέρι).
+- Οι δύο διαφορές του Builder είναι διακόπτες στο `src/db/config.ts`.
 
 ## Νέο στην 0.2.0 (ελληνικά)
 
