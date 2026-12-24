@@ -27,6 +27,10 @@ export function defaultCriteria(): {
     };
     ability: number[];
     potential: number[];
+    negativePotential: {
+        minus2: boolean;
+        minus1: boolean;
+    };
     scoutRating: number[];
     bestRole: number[];
     roles: number[][];

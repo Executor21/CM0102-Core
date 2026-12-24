@@ -1,5 +1,8 @@
 # Changelog — cm0102-core
 
+## 1.5.0
+- **Scout, random potentials:** the search range of the potential ability is 0 - 200 again. The random potentials of a database are chosen with `negativePotential: { minus2, minus1 }`: ticked ones are found alone, or next to the players of the range when the range was changed too. A saved game has none (the game gives every player a number at the start), so there the choice does nothing.
+
 ## 1.4.0
 - **Fix, Re-slot (Republic Of Ireland crash in old databases):** when new clubs were added, the last step (exactly 12 Premier and First Division clubs in Leinster) was written to the old copy of club.dat and lost. With 13 the game wrote past the table of the Leinster Senior Cup and closed without a message.
 - **Fix, Adapt (Brazilian Cup error 974 in 77-78):** enough clubs of the National First Division are in the state championships.

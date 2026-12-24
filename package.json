@@ -1,6 +1,6 @@
 {
   "name": "cm0102-core",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Shared library of the CM tools: saves, databases (Data folder), exe patches, checks",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",

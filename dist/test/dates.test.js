@@ -41,15 +41,23 @@ const src_1 = require("../src");
     strict_1.default.equal(cmDateToString({ day: 59, year: 2000, leap: 1 }), "29.2.2000");
     strict_1.default.equal(cmDateToString({ day: 365, year: 2001, leap: 0 }), "1.1.2001"); // past the year: counts on, as before
 });
-(0, node_test_1.default)("CM Scout: a search finds the random potentials -1 and -2, and the default search leaves nobody out", () => {
+(0, node_test_1.default)("CM Scout: the random potentials -1 and -2 are chosen with negativePotential, and only in a database", () => {
     const { buildPredicates, defaultCriteria } = require("../src/scout/search");
     const c = defaultCriteria();
-    strict_1.default.deepEqual(c.potential, [-2, 200]);
-    const pick = (r) => { const p = buildPredicates({ ...defaultCriteria(), potential: r }, { nations: [], divisions: [], gameDate: { day: 0, year: 2001 } }); return [-2, -1, 0, 5, 160, 200].filter(pa => p.every((f) => f({ Player: { PotentialAbility: pa } }))); };
-    strict_1.default.deepEqual(pick([-2, 200]), [-2, -1, 0, 5, 160, 200]);
-    strict_1.default.deepEqual(pick([-2, -1]), [-2, -1]);
-    strict_1.default.deepEqual(pick([-1, -1]), [-1]);
-    strict_1.default.deepEqual(pick([0, 200]), [0, 5, 160, 200]);
+    strict_1.default.deepEqual(c.potential, [0, 200]);
+    strict_1.default.deepEqual(c.negativePotential, { minus2: false, minus1: false });
+    const pick = (kind, minus2, minus1, potential = [0, 200]) => {
+        const p = buildPredicates({ ...defaultCriteria(), potential, negativePotential: { minus2, minus1 } }, { kind, nations: [], divisions: [], gameDate: { day: 0, year: 2001 } });
+        return [-2, -1, 0, 5, 160, 200].filter(pa => p.every((f) => f({ Player: { PotentialAbility: pa } })));
+    };
+    strict_1.default.deepEqual(pick("database", false, false), [-2, -1, 0, 5, 160, 200]);
+    strict_1.default.deepEqual(pick("database", true, true), [-2, -1]);
+    strict_1.default.deepEqual(pick("database", true, false), [-2]);
+    strict_1.default.deepEqual(pick("database", false, true), [-1]);
+    strict_1.default.deepEqual(pick("database", false, false, [150, 200]), [160, 200]);
+    strict_1.default.deepEqual(pick("database", true, false, [150, 200]), [-2, 160, 200]);
+    strict_1.default.deepEqual(pick("save", true, true), [-2, -1, 0, 5, 160, 200]);
+    strict_1.default.deepEqual(pick("save", true, true, [150, 200]), [160, 200]);
 });
 (0, node_test_1.default)("CM Scout: CSV lists quote the separator, quotes and line breaks", () => {
     const { writeCsv } = require("../src/scout/writers");

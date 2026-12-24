@@ -49,7 +49,7 @@ function defaultCriteria() {
         pos: { goalkeeper: false, defender: false, midfielder: false, attacker: false, sweeper: false,
             defensiveMidfielder: false, attackingMidfielder: false, wingBack: false, freeRole: false,
             leftSide: false, central: false, rightSide: false },
-        ability: [0, 200], potential: [-2, 200], scoutRating: [0, 100], bestRole: [0, 100], roles: RR.ROLES.map(() => [0, 100]),
+        ability: [0, 200], potential: [0, 200], negativePotential: { minus2: false, minus1: false }, scoutRating: [0, 100], bestRole: [0, 100], roles: RR.ROLES.map(() => [0, 100]),
         homeRep: [0, 10000], currentRep: [0, 10000], worldRep: [0, 10000], clubRep: [0, 10000],
         contract: -1, bosman: false, notTransferArranged: false,
         nonPromotion: { on: false, active: false }, relegation: { on: false, active: false },
@@ -101,7 +101,16 @@ function buildPredicates(c, db) {
             preds.push((s) => { const v = get(s); return v >= arr[0] && v <= arr[1]; });
     };
     range(c.ability, 0, 200, (s) => s.Player.CurrentAbility);
-    range(c.potential, -2, 200, (s) => s.Player.PotentialAbility);
+    // Only a database holds the random potentials -1 and -2: a new game gives every player a real number, so a save has none.
+    // Ticked ones are found alone, or next to the players of the Potential Ability range when that range was changed too.
+    const np = (db.kind === 'database' && c.negativePotential) || {};
+    const negative = [np.minus2 && -2, np.minus1 && -1].filter(Boolean);
+    if (negative.length) {
+        const [mn, mx] = c.potential, ranged = mn > 0 || mx < 200;
+        preds.push((s) => { const v = s.Player.PotentialAbility; return negative.includes(v) || (ranged && v >= mn && v <= mx); });
+    }
+    else
+        range(c.potential, 0, 200, (s) => s.Player.PotentialAbility);
     range(c.scoutRating, 0, 100, (s) => S.scoutRatingDbl(s));
     range(c.bestRole || [0, 100], 0, 100, (s) => Math.floor(RR.bestValue(s)));
     RR.ROLES.forEach((_, i) => range((c.roles && c.roles[i]) || [0, 100], 0, 100, (s) => Math.floor(RR.compute(s).ratings[i])));

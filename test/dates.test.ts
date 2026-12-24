@@ -38,11 +38,17 @@ test("dates: CM Scout's text of a date follows the leap flag (29 February, and n
   assert.equal(cmDateToString({ day: 365, year: 2001, leap: 0 }), "1.1.2001");   // past the year: counts on, as before
 });
 
-test("CM Scout: a search finds the random potentials -1 and -2, and the default search leaves nobody out", () => {
+test("CM Scout: the random potentials -1 and -2 are chosen with negativePotential, and only in a database", () => {
   const { buildPredicates, defaultCriteria } = require("../src/scout/search");
-  const c = defaultCriteria(); assert.deepEqual(c.potential, [-2, 200]);
-  const pick = (r: number[]) => { const p = buildPredicates({ ...defaultCriteria(), potential: r }, { nations: [], divisions: [], gameDate: { day: 0, year: 2001 } }); return [-2, -1, 0, 5, 160, 200].filter(pa => p.every((f: any) => f({ Player: { PotentialAbility: pa } }))); };
-  assert.deepEqual(pick([-2, 200]), [-2, -1, 0, 5, 160, 200]); assert.deepEqual(pick([-2, -1]), [-2, -1]); assert.deepEqual(pick([-1, -1]), [-1]); assert.deepEqual(pick([0, 200]), [0, 5, 160, 200]);
+  const c = defaultCriteria(); assert.deepEqual(c.potential, [0, 200]); assert.deepEqual(c.negativePotential, { minus2: false, minus1: false });
+  const pick = (kind: string, minus2: boolean, minus1: boolean, potential = [0, 200]) => {
+    const p = buildPredicates({ ...defaultCriteria(), potential, negativePotential: { minus2, minus1 } }, { kind, nations: [], divisions: [], gameDate: { day: 0, year: 2001 } });
+    return [-2, -1, 0, 5, 160, 200].filter(pa => p.every((f: any) => f({ Player: { PotentialAbility: pa } })));
+  };
+  assert.deepEqual(pick("database", false, false), [-2, -1, 0, 5, 160, 200]); assert.deepEqual(pick("database", true, true), [-2, -1]);
+  assert.deepEqual(pick("database", true, false), [-2]); assert.deepEqual(pick("database", false, true), [-1]);
+  assert.deepEqual(pick("database", false, false, [150, 200]), [160, 200]); assert.deepEqual(pick("database", true, false, [150, 200]), [-2, 160, 200]);
+  assert.deepEqual(pick("save", true, true), [-2, -1, 0, 5, 160, 200]); assert.deepEqual(pick("save", true, true, [150, 200]), [160, 200]);
 });
 
 test("CM Scout: CSV lists quote the separator, quotes and line breaks", () => {
