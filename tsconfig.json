@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "es2020", "module": "commonjs", "strict": true, "declaration": true,
     "resolveJsonModule": true, "skipLibCheck": true, "esModuleInterop": true,
-    "outDir": "dist", "rootDir": ".", "lib": ["es2020"], "types": ["node"]
+    "outDir": "dist", "allowJs": true, "checkJs": false, "rootDir": ".", "lib": ["es2020"], "types": ["node"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "examples/**/*.ts"]
+  "include": ["src/**/*.ts", "src/scout/**/*.js", "test/**/*.ts", "examples/**/*.ts"]
 }

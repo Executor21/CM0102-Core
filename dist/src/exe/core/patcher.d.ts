@@ -1,0 +1,251 @@
+export const P: {
+    tapanispacemaker: (string | number)[][];
+    tapanieurofix: (string | number)[][];
+    fixworldcuppre2000: (string | number)[][];
+    datecalcpatch: (string | number)[][];
+    datecalcpatch__reverse: (string | number)[][];
+    datecalcpatchjumps: (string | number)[][];
+    datecalcpatchjumps__reverse: (string | number)[][];
+    comphistory_datecalcpatch: (string | number)[][];
+    comphistory_datecalcpatch__reverse: (string | number)[][];
+    addextraspaceheader: (string | number)[][];
+    colouredattributes: (string | number)[][];
+    colouredattributes__reverse: (string | number)[][];
+    hideprivatebids: (string | number)[][];
+    hideprivatebids__reverse: (string | number)[][];
+    disableunprotectedcontracts: (string | number)[][];
+    disableunprotectedcontracts__reverse: (string | number)[][];
+    forceloadallplayers: (string | number)[][];
+    forceloadallplayers__reverse: (string | number)[][];
+    changeregistrylocation: (string | number)[][];
+    changeregistrylocation__reverse: (string | number)[][];
+    memorycheckfix: (string | number)[][];
+    memorycheckfix__reverse: (string | number)[][];
+    removemutexcheck: (string | number)[][];
+    removemutexcheck__reverse: (string | number)[][];
+    addadditionalcolumns: (string | number)[][];
+    addadditionalcolumns__reverse: (string | number)[][];
+    addadditionalcolumns_italy: (string | number)[][];
+    bugfixes: (string | number)[][];
+    bugfixes__reverse: (string | number)[][];
+    disablecdremove: (string | number)[][];
+    disablecdremove__reverse: (string | number)[][];
+    idlesensitivity: (string | number)[][];
+    idlesensitivity__reverse: (string | number)[][];
+    idlesensitivitytransferscreen: (string | number)[][];
+    idlesensitivitytransferscreen__reverse: (string | number)[][];
+    idlesensitivitytransferstatusscreen: (string | number)[][];
+    idlesensitivitytransferstatusscreen__reverse: (string | number)[][];
+    idlesensitivitydisciplinescreen: (string | number)[][];
+    idlesensitivitydisciplinescreen__reverse: (string | number)[][];
+    sevensubs: (string | number)[][];
+    sevensubs__reverse: (string | number)[][];
+    showstarplayers: (string | number)[][];
+    showstarplayers__reverse: (string | number)[][];
+    disablesplashscreen: (string | number)[][];
+    disablesplashscreen__reverse: (string | number)[][];
+    allowclosewindow: (string | number)[][];
+    allowclosewindow__reverse: (string | number)[][];
+    regenfixes: (string | number)[][];
+    regenfixes__reverse: (string | number)[][];
+    jobsabroadboost: (string | number)[][];
+    jobsabroadboost__reverse: (string | number)[][];
+    manageanyteam: (string | number)[][];
+    manageanyteam__reverse: (string | number)[][];
+    remove3playerlimit: (string | number)[][];
+    remove3playerlimit__reverse: (string | number)[][];
+    tapaninewregencode: (string | number)[][];
+    tapaninewregencode__reverse: (string | number)[][];
+    makeyourpotential200: (string | number)[][];
+    makeyourpotential200__reverse: (string | number)[][];
+    positionintacticsview: (string | number)[][];
+    positionintacticsview__reverse: (string | number)[][];
+    to1280x800: (string | number)[][];
+    to1280x800__reverse: (string | number)[][];
+};
+export const EXPANDED_SIZE: 9289728;
+export function hexBytes(h: any): Uint8Array<ArrayBuffer>;
+export function matches(buf: any, list: any): boolean;
+export function write(buf: any, list: any): void;
+export function isExpanded(buf: any): boolean;
+export function expand(buf: any): any;
+export function findAll(buf: any, pattern: any, zeroIsWildCard?: boolean): number[];
+export function isTapani(buf: any): boolean;
+export const OPTIONS: ({
+    id: string;
+    label: string;
+    patches: string[];
+    tapaniOff?: undefined;
+    needOriginal?: undefined;
+    misc?: undefined;
+    expand?: undefined;
+    alsoOn?: undefined;
+    spacemaker?: undefined;
+} | {
+    id: string;
+    label: string;
+    patches: string[];
+    tapaniOff: boolean;
+    needOriginal?: undefined;
+    misc?: undefined;
+    expand?: undefined;
+    alsoOn?: undefined;
+    spacemaker?: undefined;
+} | {
+    id: string;
+    label: string;
+    patches: string[];
+    tapaniOff: boolean;
+    needOriginal: boolean;
+    misc?: undefined;
+    expand?: undefined;
+    alsoOn?: undefined;
+    spacemaker?: undefined;
+} | {
+    id: string;
+    label: string;
+    patches: string[];
+    misc: string;
+    tapaniOff?: undefined;
+    needOriginal?: undefined;
+    expand?: undefined;
+    alsoOn?: undefined;
+    spacemaker?: undefined;
+} | {
+    id: string;
+    label: string;
+    patches: string[];
+    expand: boolean;
+    alsoOn: string[];
+    tapaniOff?: undefined;
+    needOriginal?: undefined;
+    misc?: undefined;
+    spacemaker?: undefined;
+} | {
+    id: string;
+    label: string;
+    patches: string[];
+    expand: boolean;
+    spacemaker: boolean;
+    tapaniOff?: undefined;
+    needOriginal?: undefined;
+    misc?: undefined;
+    alsoOn?: undefined;
+} | {
+    id: string;
+    label: string;
+    patches: string[];
+    spacemaker: boolean;
+    tapaniOff: boolean;
+    needOriginal: boolean;
+    misc?: undefined;
+    expand?: undefined;
+    alsoOn?: undefined;
+} | {
+    id: string;
+    label: string;
+    patches: string[];
+    spacemaker: boolean;
+    tapaniOff: boolean;
+    needOriginal?: undefined;
+    misc?: undefined;
+    expand?: undefined;
+    alsoOn?: undefined;
+})[];
+export function optionState(buf: any, opt: any): "other" | "on" | "off";
+export function setOption(buf: any, opt: any, on: any): any;
+export const SPEEDS: {
+    label: string;
+    value: number;
+}[];
+export function getSpeed(buf: any): number;
+export function setSpeed(buf: any, speed: any): void;
+export function getCurrency(buf: any): number;
+export function currencyApplied(buf: any): boolean;
+export function setCurrency(buf: any, multiplier: any): void;
+export const RESOLUTIONS: number[][];
+export function getResolution(buf: any): {
+    width: number;
+    height: number;
+};
+export function setResolution(buf: any, width: any, height: any): void;
+export function noCdState(buf: any): {
+    todo: number;
+    done: number;
+    on: boolean;
+};
+export function applyNoCd(buf: any): number;
+export const EXTERNAL: {
+    assistantpick: {
+        label: string;
+        file: string;
+        expand: boolean;
+        bytes: number[][];
+    };
+    school19: {
+        label: string;
+        file: string;
+        expand: boolean;
+        bytes: number[][];
+    };
+    school21: {
+        label: string;
+        file: string;
+        expand: boolean;
+        bytes: number[][];
+    };
+    loadallcomps: {
+        label: string;
+        file: string;
+        expand: boolean;
+        bytes: number[][];
+    };
+    veryyoung: {
+        label: string;
+        file: string;
+        expand: boolean;
+        bytes: number[][];
+    };
+    veryold: {
+        label: string;
+        file: string;
+        expand: boolean;
+        bytes: number[][];
+    };
+    staffages: {
+        label: string;
+        file: string;
+        expand: boolean;
+        bytes: number[][];
+    };
+};
+export function externalState(buf: any, id: any): "other" | "on" | "off";
+export function setExternal(buf: any, id: any, on: any): any;
+export const NOCD_PATTERN: number[];
+export const NOCD_DONE: number[];
+export const RES: {
+    sites: number[];
+    original: number[];
+    base: number[];
+    sizes: {
+        "720x480": number[];
+        "1024x576": number[];
+        "1024x600": number[];
+        "1024x768": number[];
+        "1280x720": number[];
+        "1280x800": number[];
+        "1280x960": number[];
+        "1280x1024": number[];
+        "1366x768": number[];
+        "1400x900": number[];
+        "1680x1050": number[];
+        "1920x1080": number[];
+    };
+    note: string;
+};
+export const CURRENCY_AT: 5347009;
+export function onList(opt: any): any;
+export namespace MISC {
+    let makeexerequireadmin: number[][];
+}
+export function miscOn(m: any): any;

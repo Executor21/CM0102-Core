@@ -1,5 +1,11 @@
 # Changelog — cm0102-core
 
+## 1.1.0
+- **Scout code in the library** (`src/scout`, plain JavaScript, compiled to `dist/src/scout`): `scoutWeights`, `roleRating`, `search`, `scout`, `columnDefs`, `cmfunctions`, `pls`, `plsTrailer`, `inmatch`, `writers`: the ten files that CM Scout 4.4 and CM3 Series Suite 2.1 carried as identical copies. `inmatch.setRelative(list)` gives it the app's names of the relative attribute fields (it used to read them from the app's `format.js`).
+- `scripts/vendor.mjs` has two new parts: `save` (the save and database reader as TypeScript source into `src/cm0102-core/`, for CM Save Editor) and `lib` (the compiled reader and the scout parts into `lib/cm0102-core/`, for CM Scout and CM3 Series Suite).
+- The reader of saves and databases is unchanged from 1.0 (the CA to shown-attributes rule, `calc/ratings`, was already here: CM Scout, CM3 Series Suite and CM Save Editor now all use it from here).
+- Checked: CM Scout and CM3 Series Suite show every cell of every column identically before and after (a CM 01/02 save, a 3.9.68 database folder, the 98/99, 99/00 and 00/01 saves); CM Save Editor's 25 tests pass with the same bytes written.
+
 ## 1.0.0
 - **One library for the apps.** The code that CM Database Tool and CM Database Builder both carried (about 30 identical files and 10 that had drifted apart) now lives here once:
   - `src/db/` (Node only; Buffer and fs): the database model (`Database`, schema constants, Windows-1252 text, dates), rows, the editor / world / extras / tools API, xlsx / csv import and export, compare and merge, Check and Fix (`validate`, `fixers`, `fixers2`, `fixers3`), the load checks (`loadchecks`, `loaddata`), Adapt To CM0102 and Re-slot (`adapt`, `reslot`), the Big On-Off Switch, euro.cfg (`eurocfg`), exe key names (`exenames`, `gameexe`, `gamekeys`, `keysites`), blank databases (`blank`, `blank_template.json`).
