@@ -1,8 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ATTRS = exports.ATTR_NAMES = exports.POSITIONS = exports.P_WORLD = exports.P_CUR = exports.P_HOME = exports.P_PA = exports.P_CA = exports.P_SQUADNO = exports.HIDDEN = exports.LAYOUTS = exports.JOB_PLAYER = exports.S_VALUATION = exports.S_CLASS = exports.S_SQUAD_TYPE = exports.S_HIDDEN = exports.S_VALUE = exports.S_WAGE = exports.S_EXPIRY = exports.S_JOINED = exports.S_JOB_CLUB = exports.S_CLUB = exports.S_JOB_NATION = exports.S_NATION_CONTRACTED = exports.S_GOALS = exports.S_CAPS = exports.S_NATION2 = exports.S_NATION1 = exports.S_YOB = exports.S_DOB = exports.S_COMMON = exports.S_SECOND = exports.S_FIRST = exports.S_ID = exports.NAME_FILE = exports.T_NAME = exports.T_PREFS = exports.T_PLAYER = exports.T_NONPLAYER = exports.T_STAFF = exports.USED_FILES = exports.PREF_SIZE = exports.PL_SIZE = exports.NP_SIZE = exports.OFFICIAL_SIZE = exports.COMP_SIZE = exports.NATION_SIZE = exports.CLUB_SIZE = exports.NAME_SIZE = exports.KNOWN_SIZES = void 0;
-exports.ALL_STAFF_COLS = exports.NONPLAYER_COLS = exports.PLAYER_COLS = exports.STAFF_BASE_COLS = exports.JOB_NAMES = exports.CLUB_FIELDS = exports.NONPLAYER_FIELDS = exports.PLAYER_FIELDS = exports.STAFF_FIELDS = exports.N_STAFF = exports.N_CLUBS = exports.N_NAME = exports.SQUAD_SIZE = exports.R_PHYSIO = exports.R_SCOUT = exports.R_COACH = exports.R_SQUAD = exports.R_ASS = exports.R_MAN = exports.R_DIR = exports.R_CHAIR = exports.ROSTER_N = exports.ROSTER0 = exports.C_DISSTAFF = exports.C_FAVSTAFF = exports.C_PLC = exports.C_REP = exports.C_TRAINING = exports.C_MAXATT = exports.C_MINATT = exports.C_ATT = exports.C_CASH = exports.C_PROSTATUS = exports.C_RESDIV = exports.C_LASTPOS = exports.C_LASTDIV = exports.C_DIV = exports.C_NATION = exports.C_SHORT = exports.C_NAME = exports.NP_PREF_NAMES = exports.NP_ATTR_NAMES = exports.NP_FORMATION = exports.NP_PREF0 = exports.NP_ATTR0 = exports.NP_WORLD = exports.NP_CUR = exports.NP_HOME = exports.NP_PA = exports.NP_CA = void 0;
-exports.REP_TABLE = exports.ALIASES = exports.READONLY_STAFF = exports.CLUB_COLS = void 0;
+exports.JOB_NAMES = exports.CLUB_FIELDS = exports.NONPLAYER_FIELDS = exports.PLAYER_FIELDS = exports.STAFF_FIELDS = exports.N_STAFF = exports.N_CLUBS = exports.N_NAME = exports.SQUAD_SIZE = exports.R_PHYSIO = exports.R_SCOUT = exports.R_COACH = exports.R_SQUAD = exports.R_ASS = exports.R_MAN = exports.R_DIR = exports.R_CHAIR = exports.ROSTER_N = exports.ROSTER0 = exports.C_DISSTAFF = exports.C_FAVSTAFF = exports.C_PLC = exports.C_REP = exports.C_TRAINING = exports.C_MAXATT = exports.C_MINATT = exports.C_ATT = exports.C_CASH = exports.C_PROSTATUS = exports.C_RESDIV = exports.C_LASTPOS = exports.C_LASTDIV = exports.C_DIV = exports.C_NATION = exports.C_SHORT = exports.C_NAME = exports.NP_PREF_NAMES = exports.NP_ATTR_NAMES = exports.V1_PREF_STAFF = exports.V1_PREF_CLUBS = exports.PREF_STAFF = exports.PREF_CLUBS = exports.NP_FORMATION = exports.NP_PREF0 = exports.NP_ATTR0 = exports.NP_WORLD = exports.NP_CUR = exports.NP_HOME = exports.NP_PA = exports.NP_CA = void 0;
+exports.REP_TABLE = exports.ALIASES = exports.READONLY_STAFF = exports.CLUB_COLS = exports.ALL_STAFF_COLS = exports.NONPLAYER_COLS = exports.PLAYER_COLS = exports.STAFF_BASE_COLS = void 0;
 exports.KNOWN_SIZES = {
     "club.dat": 581,
     "nat_club.dat": 581,
@@ -155,6 +155,11 @@ exports.NP_WORLD = 12;
 exports.NP_ATTR0 = 14;
 exports.NP_PREF0 = 35;
 exports.NP_FORMATION = 67;
+/** favourite / disliked clubs and people: in the preferences record (v2) or inside the staff record (v1), six ids each */
+exports.PREF_CLUBS = 4;
+exports.PREF_STAFF = 28;
+exports.V1_PREF_CLUBS = 97;
+exports.V1_PREF_STAFF = 121;
 exports.NP_ATTR_NAMES = [
     "attacking",
     "business",

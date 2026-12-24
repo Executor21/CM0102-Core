@@ -116,7 +116,7 @@ const skipO = haveOriginal ? false : "Championship Manager 01-02 folder not foun
     strict_1.default.equal(p.games.bosman.status, "no");
     strict_1.default.match(p.games.bosman.notes[0].text, /Holland/);
 });
-(0, node_test_1.default)("detectGame: Bosman Edition from its folder, its game folder or its exe", { skip: skipB }, () => {
+(0, node_test_1.default)("detectGame: Bosman Edition from its folder, its game folder or its exe", { skip: skipB || (fs.existsSync(path.join(BOSMAN, "game", "Data-3.9.60")) ? false : "this Bosman Edition has no Data-3.9.60 folder") }, () => {
     const user = (0, helpers_1.tmpDir)();
     fs.mkdirSync(path.join(user, "Databases", "My DB"), { recursive: true });
     for (const f of fs.readdirSync(path.join(BOSMAN, "game", "Data-3.9.60")))

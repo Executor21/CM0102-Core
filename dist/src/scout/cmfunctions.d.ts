@@ -1,4 +1,7 @@
-/** CMDateToString: Delphi quirk preserved (2 + Day, minus 1 for leap years). */
+/**
+ * "D.M.YYYY". The month table follows the record's own leap flag, as the game's does. (The Delphi original used the table of 1900 for every
+ * year, so January and February of a leap year came out a day early.) A day outside the year counts on, as in the original.
+ */
 export function cmDateToString(d: any): string;
 /** CMAge: Byte arithmetic like the original. */
 export function cmAge(today: any, born: any): number;

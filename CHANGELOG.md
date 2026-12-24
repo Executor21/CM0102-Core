@@ -1,5 +1,18 @@
 # Changelog — cm0102-core
 
+## 1.4.0
+- **Fix, Re-slot (Republic Of Ireland crash in old databases):** when new clubs were added, the last step (exactly 12 Premier and First Division clubs in Leinster) was written to the old copy of club.dat and lost. With 13 the game wrote past the table of the Leinster Senior Cup and closed without a message.
+- **Fix, Adapt (Brazilian Cup error 974 in 77-78):** enough clubs of the National First Division are in the state championships.
+- **Fix, Adapt:** when clubs or nations are added the national teams move to higher ids; the staff and players of the national teams, their history, favourite clubs, rivals and the winners of all competitions now follow them. `AdaptResult.dataDir` is the Data folder that was written.
+- **Fix, deleting or merging people:** the favourite and disliked people, and the preferred players of a manager, get their new numbers (both layouts of the people). `Database.prefsOff(sid)` gives the place of the preferences.
+- **Fix, bulk edit:** adding to or taking from a value leaves the random codes (PA -1, -2, attribute 0) as they are and never makes one.
+- **Fix, merge of many pairs:** pairs that share a person become one person.
+- **Fix, saving a club or a competition:** a rival or a winner that was not changed keeps its id when two teams have the same name; the under-21 competitions get under-21 teams.
+- Fixes: impossible dates in player_setup.cfg are refused; a new non-player has no preferred players (-1, was person 0); the csv delimiter is found when a quoted text holds another one; Restore leaves `index.dat.before_history` alone; a new blank database does not copy the journal; no temporary file stays after a failed backup.
+- **Scout:** the search default for the potential ability starts from -2, so the random potentials (-1, -2) are found; January and February dates of leap years were one day early; csv texts with `;` or quotes are quoted.
+- `CONFIG.originalName` (Database Builder): the checks and fixed league sizes can go by the original name of a renamed record.
+- `scripts/vendor.mjs` works in folders with spaces in their names. New tests `test/db/fixes14.test.ts`; the reslot tests also count Leinster and Brazil from the files.
+
 ## 1.3.0
 - **Patch check in the library:** `src/exe/core/check.js` (with `src/exe/data/hookfalse.json`) is now here once; CM Start Year and CM Patch Manager carried two identical copies. Both apps already took the patcher, guard, start-year and database-names code from here (`src/cm0102-core/exe`); every patched exe they make is byte-identical to before (SHA-256 of 575 / 668 exes compared with the baseline of the old code).
 - **One `titlecase.js`:** `ui/titlecase.js` (capital letter at the start of every word of the short labels) was twelve identical copies in the apps (and four in CM3 Series Suite). `node scripts/vendor.mjs <app> titlecase [folders]` copies it into an app.

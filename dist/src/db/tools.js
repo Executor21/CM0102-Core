@@ -122,7 +122,7 @@ function restoreBackup(dir, name) {
     const src = node_path_1.default.join(dir, BACKUP_DIR, name);
     if (!node_fs_1.default.existsSync(src) || !node_fs_1.default.statSync(src).isDirectory())
         throw new binary_1.CMError("backup not found");
-    const files = node_fs_1.default.readdirSync(src).filter(f => node_fs_1.default.statSync(node_path_1.default.join(src, f)).isFile() && SAFE.test(f));
+    const files = node_fs_1.default.readdirSync(src).filter(f => node_fs_1.default.statSync(node_path_1.default.join(src, f)).isFile() && SAFE.test(f) && f !== "index.dat.before_history"); // that one is a second copy of index.dat, not a database file
     if (!files.length)
         throw new binary_1.CMError("the backup folder is empty");
     const d = new Date(), z = (n) => String(n).padStart(2, "0");

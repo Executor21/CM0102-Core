@@ -60,3 +60,59 @@ const RETRO = process.env.CM_RETRO_DATA, CLEAN = process.env.CM_CLEAN_DATA;
     strict_1.default.deepEqual(short, []);
     fs.rmSync(out, { recursive: true, force: true });
 });
+// The Leinster Senior Cup of the exe has 16 places: 4 clubs of the Leinster Senior League and every Premier/First Division club whose stadium is in Leinster.
+// A 13th club is written past the end of the table (0x636a80) and Windows closes the game without a message; the count is read from the FILES, not from the report.
+(0, node_test_1.test)("exactly 12 Premier and First Division clubs of Ireland play in Leinster", { skip: !RETRO || !CLEAN }, () => {
+    const plan = (0, adapt_1.adaptPlan)(RETRO, CLEAN);
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "leinster-")), dir = path.join(out, "o");
+    const choices = {};
+    for (const it of plan.items)
+        choices[it.id] = it.on;
+    (0, adapt_1.adaptApply)(RETRO, dir, choices, { gameData: CLEAN, full: true, text: false });
+    const rd = (f) => fs.readFileSync(path.join(dir, "Data", f)), club = rd("club.dat"), comp = rd("club_comp.dat"), st = rd("stadium.dat"), ct = rd("city.dat");
+    const text = (b, o) => { const s = b.toString("latin1", o, o + 51); return s.slice(0, (s + "\0").indexOf("\0")); };
+    let leinster = 0, clubs = 0;
+    for (let o = 0; o + 581 <= club.length; o += 581) {
+        const d = club.readInt32LE(o + 87);
+        if (d < 0 || !/^Irish (Premier|First) Division$/.test(text(comp, d * 107 + 4)))
+            continue;
+        clubs++;
+        const s = club.readInt32LE(o + 0x69);
+        if (s < 0)
+            continue;
+        const c = st.readInt32LE(s * 78 + 0x38);
+        if (c < 0)
+            continue;
+        if (/^(Dubl.*|Bray|Longford|Dundalk|Drogheda|Athlone|Kilkenny)$/.test(text(ct, c * 56 + 4)))
+            leinster++;
+    }
+    strict_1.default.equal(clubs, 22);
+    strict_1.default.equal(leinster, 12);
+    fs.rmSync(out, { recursive: true, force: true });
+});
+// bra_cup..cpp 974: the Brazilian Cup needs 5 National First Division clubs in the state championships after the best club of each state has left the list.
+(0, node_test_1.test)("the state championships of Brazil hold enough National First Division clubs for the Brazilian Cup", { skip: !RETRO || !CLEAN }, () => {
+    const plan = (0, adapt_1.adaptPlan)(RETRO, CLEAN);
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "bracup-")), dir = path.join(out, "o");
+    const choices = {};
+    for (const it of plan.items)
+        choices[it.id] = it.on;
+    (0, adapt_1.adaptApply)(RETRO, dir, choices, { gameData: CLEAN, full: true, text: false });
+    const club = fs.readFileSync(path.join(dir, "Data", "club.dat")), comp = fs.readFileSync(path.join(dir, "Data", "club_comp.dat"));
+    const name = (i) => { const s = i < 0 ? "" : comp.toString("latin1", i * 107 + 4, i * 107 + 55); return s.slice(0, (s + "\0").indexOf("\0")); };
+    const best = new Map();
+    let firstDiv = 0;
+    for (let o = 0; o + 581 <= club.length; o += 581) {
+        const state = club.readInt32LE(o + 96);
+        if (!/^Brazilian .* State Championship$/.test(name(state)))
+            continue;
+        const first = name(club.readInt32LE(o + 87)) === "Brazilian National First Division", rep = club.readInt16LE(o + 128), b = best.get(state);
+        if (first)
+            firstDiv++;
+        if (!b || rep > b.rep)
+            best.set(state, { rep, first });
+    }
+    strict_1.default.equal(best.size, 12);
+    strict_1.default.ok(firstDiv - [...best.values()].filter(b => b.first).length >= 5, `${firstDiv} First Division clubs in the state championships`);
+    fs.rmSync(out, { recursive: true, force: true });
+});

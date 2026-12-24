@@ -28,3 +28,24 @@ test("dates: age as the game counts it (day of the year)", () => {
   assert.equal(ageOn(ymdToCmDate(1981, 7, 22), today), 19);
   assert.equal(ageOn({ day: 0, year: 1800, leap: 0 }, today), 127);
 });
+
+test("dates: CM Scout's text of a date follows the leap flag (29 February, and no day early in January and February)", () => {
+  const { cmDateToString } = require("../src/scout/cmfunctions");
+  for (const [y, leap] of [[2000, 1], [2001, 0]]) for (let day = 0; day < 365 + leap; day++) {
+    const d = cmDateToYmd({ day, year: y, leap })!; assert.equal(cmDateToString({ day, year: y, leap }), `${d.day}.${d.month}.${y}`);
+  }
+  assert.equal(cmDateToString({ day: 59, year: 2000, leap: 1 }), "29.2.2000");
+  assert.equal(cmDateToString({ day: 365, year: 2001, leap: 0 }), "1.1.2001");   // past the year: counts on, as before
+});
+
+test("CM Scout: a search finds the random potentials -1 and -2, and the default search leaves nobody out", () => {
+  const { buildPredicates, defaultCriteria } = require("../src/scout/search");
+  const c = defaultCriteria(); assert.deepEqual(c.potential, [-2, 200]);
+  const pick = (r: number[]) => { const p = buildPredicates({ ...defaultCriteria(), potential: r }, { nations: [], divisions: [], gameDate: { day: 0, year: 2001 } }); return [-2, -1, 0, 5, 160, 200].filter(pa => p.every((f: any) => f({ Player: { PotentialAbility: pa } }))); };
+  assert.deepEqual(pick([-2, 200]), [-2, -1, 0, 5, 160, 200]); assert.deepEqual(pick([-2, -1]), [-2, -1]); assert.deepEqual(pick([-1, -1]), [-1]); assert.deepEqual(pick([0, 200]), [0, 5, 160, 200]);
+});
+
+test("CM Scout: CSV lists quote the separator, quotes and line breaks", () => {
+  const { writeCsv } = require("../src/scout/writers");
+  assert.equal(writeCsv([{ a: 'O"Neil; J' }], [{ id: "a", caption: "Name" }, { id: "b", caption: "B" }], (id: string, s: any) => s[id] ?? ""), 'Name;B\r\n"O""Neil; J";\r\n');
+});

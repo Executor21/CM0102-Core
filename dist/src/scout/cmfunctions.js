@@ -1,8 +1,23 @@
 /* Port of CMFunctions.pas */
 'use strict';
 const DELPHI_EPOCH = Date.UTC(1899, 11, 30); // TDateTime 0
-/** CMDateToString: Delphi quirk preserved (2 + Day, minus 1 for leap years). */
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/**
+ * "D.M.YYYY". The month table follows the record's own leap flag, as the game's does. (The Delphi original used the table of 1900 for every
+ * year, so January and February of a leap year came out a day early.) A day outside the year counts on, as in the original.
+ */
 function cmDateToString(d) {
+    const leap = d.leap === 1;
+    if (d.day >= 0 && d.day < (leap ? 366 : 365)) {
+        let day = d.day, m = 0;
+        for (; m < 12; m++) {
+            const n = MONTH_DAYS[m] + (m === 1 && leap ? 1 : 0);
+            if (day < n)
+                break;
+            day -= n;
+        }
+        return `${day + 1}.${m + 1}.${d.year}`;
+    }
     let days = 2 + d.day;
     if (d.leap === 1)
         days -= 1;

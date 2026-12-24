@@ -75,6 +75,11 @@ export declare const NP_WORLD = 12;
 export declare const NP_ATTR0 = 14;
 export declare const NP_PREF0 = 35;
 export declare const NP_FORMATION = 67;
+/** favourite / disliked clubs and people: in the preferences record (v2) or inside the staff record (v1), six ids each */
+export declare const PREF_CLUBS = 4;
+export declare const PREF_STAFF = 28;
+export declare const V1_PREF_CLUBS = 97;
+export declare const V1_PREF_STAFF = 121;
 export declare const NP_ATTR_NAMES: string[];
 export declare const NP_PREF_NAMES: string[];
 export declare const C_NAME = 4;

@@ -2,6 +2,12 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.filterEuroCfg = filterEuroCfg;
 exports.euroNations = euroNations;
+// euro.cfg: the game reads Data/euro.cfg at the start (UefaSeeding::apply_euro_cfg_order, Rust port uefa_seeding.rs). For every "*Nation" header it takes
+// the FIRST European nation whose English name is IN the line (strstr), then finds the nation's first club in the table of European clubs. A header with no
+// such nation, or a nation with no club, makes it read the next line (a club name) as a header: that line does not start with "*" and the game loops
+// forever at the start ("Player initialisation") with no message. A header is safe when exactly one European nation name is in its line and that nation
+// has clubs. ("*West Germany" holds "West Germany" and "Germany"; "*Czechoslovakia" holds "Slovakia": the nation found depends on the table order.)
+const config_1 = require("./config");
 const low = (s) => s.trim().toLowerCase();
 /** Looks at every header of the file: `nations` are the European nations of the database (name and number of clubs). Unsafe headers and their club lists are left out. */
 function filterEuroCfg(raw, nations) {
@@ -31,7 +37,7 @@ function euroNations(nbuf, cbuf, nameOf) {
     const n = Math.floor(nbuf.length / NATION);
     let eng = -1;
     for (let i = 0; i < n; i++)
-        if (low(nameOf(i)) === "england") {
+        if (low(config_1.CONFIG.originalName("nation", nameOf(i))) === "england") {
             eng = i;
             break;
         }

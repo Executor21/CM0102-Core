@@ -52,6 +52,7 @@ const binary_1 = require("./binary");
 const S = __importStar(require("./schema"));
 const gamekeys_1 = require("./gamekeys");
 const codekeys_1 = require("./codekeys");
+const config_1 = require("./config");
 const WHAT = { nation: "nation", comp: "competition", award: "award", club: "club", colour: "colour", continent: "continent" };
 const low = (s) => String(s ?? "").trim().toLowerCase();
 const SETS = Object.fromEntries(Object.entries(gamekeys_1.KEY_NAMES).map(([k, v]) => [k, new Set(v.map(low))]));
@@ -90,7 +91,7 @@ function renameProblem(kind, oldName, newName) {
 function assertRename(kind, oldName, newName) { const p = renameProblem(kind, oldName, newName); if (p)
     throw new binary_1.CMError(p); }
 /** fewest clubs a division must have (0: any number) */
-function minClubs(divisionName) { return gamekeys_1.DIVISION_MIN_CLUBS[String(divisionName ?? "").trim()] ?? 0; }
+function minClubs(divisionName) { return gamekeys_1.DIVISION_MIN_CLUBS[config_1.CONFIG.originalName("comp", String(divisionName ?? "").trim())] ?? 0; }
 function divisionCounts(db) {
     const m = new Map();
     for (let c = 0; c < db.nDom; c++) {
@@ -109,13 +110,13 @@ function divisionMoveProblem(db, club, from, to, counts = divisionCounts(db)) {
         if (min && now <= min)
             return `${name} must keep at least ${min} clubs (the game cannot start a new game with fewer) - it has ${now}, so ${db.clubNames[club]} cannot leave it on its own. Use "Swap division" with a club of the other division`;
     }
-    if (to >= 0 && db.comps[to] === "American Major League")
+    if (to >= 0 && config_1.CONFIG.originalName("comp", db.comps[to] ?? "") === "American Major League")
         return `the game knows only its own 12 clubs in the American Major League - ${db.clubNames[club]} cannot be put there`;
     return null;
 }
 /** the names of the "code" keys of Bosman Edition (found by name by the game's code, no box at the load) that no record holds */
 function codeNameProblems(have) {
-    const sets = Object.fromEntries(Object.entries(have).map(([k, v]) => [k, new Set(v.map(low))]));
+    const sets = Object.fromEntries(Object.entries(have).map(([k, v]) => [k, new Set(v.map(n => low(config_1.CONFIG.originalName(k, String(n ?? "").trim()))))]));
     const out = [];
     for (const [kind, names] of codekeys_1.CODE_SLOTS) {
         if (!have[kind]?.length)
@@ -129,7 +130,7 @@ function codeNameProblems(have) {
 /** exeNames: for each key slot (by its index in KEY_SLOTS), the names that the database's own exe looks for there
  *  (lower case; empty = it does not look for that key), when the database comes with a changed exe */
 function gameRuleProblems(db, have, exeNames) {
-    const sets = Object.fromEntries(Object.entries(have).map(([k, v]) => [k, new Set(v.map(low))]));
+    const sets = Object.fromEntries(Object.entries(have).map(([k, v]) => [k, new Set(v.map(n => low(config_1.CONFIG.originalName(k, String(n ?? "").trim()))))]));
     const missing = [], notInExe = [];
     let renamed = 0;
     gamekeys_1.KEY_SLOTS.forEach(([kind, names], i) => {

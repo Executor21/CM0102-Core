@@ -95,6 +95,13 @@ function compactPeople(dir, keep, backup, remapFav, keepJournal = false) {
     const newOf = new Map();
     kept.forEach((sid, i) => newOf.set(sid, i));
     const removed = db.nStaff - kept.length, L = db.L, v2 = db.layout === "v2";
+    // people named in other people's records (favourite and disliked people, a manager's preferred player of each position) get their new numbers;
+    // a person who is gone leaves the place empty. Numbers past the last person (left over in the SI databases) are nobody and stay.
+    const remapIds = (b, off, count) => { for (let k = 0; k < count; k++) {
+        const old = b.readInt32LE(off + 4 * k);
+        if (old >= 0 && old < db.nStaff)
+            b.writeInt32LE(newOf.get(old) ?? -1, off + 4 * k);
+    } };
     const st = [], np = [], pl = [], pf = [];
     kept.forEach((sid, newId) => {
         const rec = Buffer.from(db.sbuf.subarray(db.so(sid), db.so(sid) + L.size));
@@ -111,6 +118,7 @@ function compactPeople(dir, keep, backup, remapFav, keepJournal = false) {
         if (no >= 0) {
             const n = Buffer.from(db.sbuf.subarray(no, no + S.NP_SIZE));
             n.writeInt32LE(np.length, 0);
+            remapIds(n, S.NP_PREF0, 8);
             rec.writeInt32LE(np.length, L.np_ptr);
             np.push(n);
         }
@@ -122,11 +130,14 @@ function compactPeople(dir, keep, backup, remapFav, keepJournal = false) {
                 const f = Buffer.from(db.sbuf.subarray(db.pfOff + pi * S.PREF_SIZE, db.pfOff + (pi + 1) * S.PREF_SIZE));
                 f.writeInt32LE(pf.length, 0);
                 rec.writeInt32LE(pf.length, L.pf_ptr);
+                remapIds(f, S.PREF_STAFF, 6);
                 pf.push(f);
             }
             else
                 rec.writeInt32LE(-1, L.pf_ptr);
         }
+        if (!v2)
+            remapIds(rec, S.V1_PREF_STAFF, 6);
         st.push(rec);
     });
     db.sbuf = Buffer.concat([...st, ...np, ...pl, ...pf]);
@@ -211,7 +222,7 @@ function createBlank(srcDir, outDir, opt) {
     fs.mkdirSync(out, { recursive: true });
     for (const f of fs.readdirSync(src)) {
         const p = path.join(src, f);
-        if (fs.statSync(p).isFile() && !f.endsWith(".tmp"))
+        if (fs.statSync(p).isFile() && !f.endsWith(".tmp") && f !== database_1.JOURNAL)
             fs.copyFileSync(p, path.join(out, f));
     }
     let keptInfo = null;

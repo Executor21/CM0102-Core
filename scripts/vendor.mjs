@@ -5,11 +5,12 @@
 // The copy lands in <app>/src/cm0102-core/ and is never edited by hand: change it here, then run this again.
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 const app = process.argv[2];
 if (!app) { console.error("usage: node scripts/vendor.mjs <app folder> [db,exe]"); process.exit(1); }
 const parts = (process.argv[3] || "db,exe").split(",");
 const tcDirs = (process.argv[4] || "src/renderer").split(",");
-const here = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const version = JSON.parse(fs.readFileSync(path.join(here, "package.json"), "utf8")).version;
 const SKIP = new Set(["db", "exe", "scout"]);
 const dest = path.join(app, "src", "cm0102-core");

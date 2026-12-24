@@ -61,6 +61,7 @@ const onoff_1 = require("./onoff");
 const exenames_1 = require("./exenames");
 const eurocfg_1 = require("./eurocfg");
 const reslot_1 = require("./reslot");
+const S = __importStar(require("./schema"));
 // @ts-ignore (plain JavaScript module: CM Start Year's "Database names" code)
 const dbn = __importStar(require("../exe/core/dbnames"));
 // @ts-ignore
@@ -965,6 +966,45 @@ function adaptApply(dir, outDir, choices, opts = {}) {
         report.push(`The ${NC} national competitions moved up by ${SH} ids (nation_comp.dat, club.dat, nat_club.dat, both comp history files).`);
     }
     // new clubs: rows at the end of club.dat; the national teams (nat_club.dat) follow the clubs, so their ids move up
+    /** national teams from id `from` on got `by` higher ids: everything that names a national team follows. Returns how many references moved. */
+    const shiftTeams = (from, by) => {
+        const end = F["club.dat"].length / CLUB + F["nat_club.dat"].length / CLUB;
+        let total = 0;
+        const move = (file, start, count, size, offs) => {
+            const b = F[file] ?? (fs.existsSync(path.join(dir, file)) ? F[file] = Buffer.from(rd(dir, file)) : null);
+            if (!b)
+                return;
+            let n = 0;
+            for (let i = 0; i < count && start + (i + 1) * size <= b.length; i++)
+                for (const o of offs) {
+                    const p = start + i * size + o, v = b.readInt32LE(p);
+                    if (v >= from && v < end) {
+                        b.writeInt32LE(v + by, p);
+                        n++;
+                    }
+                }
+            if (n) {
+                changed.add(file);
+                total += n;
+            }
+        };
+        const whole = (file, size, offs) => move(file, 0, Infinity, size, offs);
+        const ids6 = (o) => [0, 4, 8, 12, 16, 20].map(x => o + x);
+        for (const f of ["club_comp_history.dat", "nation_comp_history.dat"])
+            whole(f, 26, [10, 14, 18, 22]); // winners
+        for (const f of ["club.dat", "nat_club.dat"])
+            whole(f, CLUB, [179, 183, 187]); // rivals
+        whole("staff_history.dat", 17, [10]);
+        for (const e of readIndex(ixB)) {
+            if (e.tid === S.T_STAFF) {
+                const v2 = ixB.readInt32LE(HDR + e.pos * ENT + 63) === 2, size = S.LAYOUTS[v2 ? "v2" : "v1"].size;
+                move("staff.dat", e.off, e.count, size, [S.S_NATION_CONTRACTED, S.S_CLUB, ...(v2 ? [] : ids6(S.V1_PREF_CLUBS))]);
+            }
+            if (e.tid === S.T_PREFS)
+                move("staff.dat", e.off, e.count, S.PREF_SIZE, ids6(S.PREF_CLUBS));
+        }
+        return total;
+    };
     let clubsAdded = 0;
     const shortOffLabels = []; // leagues switched off instead of filled (opts.offShort)
     const addNewClubs = (list) => {
@@ -1010,22 +1050,15 @@ function adaptApply(dir, outDir, choices, opts = {}) {
         }
         const c = rows.length;
         if (c) {
-            const nb = F["nat_club.dat"];
+            const refs = shiftTeams(nDom0, c), nb = F["nat_club.dat"];
             for (let i = 0; i < nNat0; i++)
                 nb.writeInt32LE(nDom0 + c + i, i * CLUB);
-            const h = F["nation_comp_history.dat"];
-            for (let i = 0; i + 26 <= h.length; i += 26)
-                for (const o of [10, 14, 18, 22]) {
-                    const v = h.readInt32LE(i + o);
-                    if (v >= nDom0 && v < nDom0 + nNat0)
-                        h.writeInt32LE(v + c, i + o);
-                }
             F["club.dat"] = Buffer.concat([cb, ...rows]);
             for (const f of ["club.dat", "nat_club.dat", "nation_comp_history.dat"])
                 changed.add(f);
             clubsAdded += c;
             added = c;
-            report.push(`${c} club${c > 1 ? "s" : ""} added: the national teams (nat_club.dat) moved up by ${c} ids, and the winners of the national competitions that are national teams follow.`);
+            report.push(`${c} club${c > 1 ? "s" : ""} added: the national teams (nat_club.dat) moved up by ${c} ids, and the ${refs} places that name a national team (players and staff of the national teams, winners, rivals) follow.`);
         }
         return added;
     };
@@ -1084,6 +1117,7 @@ function adaptApply(dir, outDir, choices, opts = {}) {
         });
         const k = rows.length;
         if (k) {
+            const refs = shiftTeams(nDom + N0, k);
             const oldS = nc.subarray(0, N0 * CLUB), oldU = Buffer.from(nc.subarray(N0 * CLUB));
             for (let i = 0; i < N0; i++)
                 oldU.writeInt32LE(nDom + N0 + k + i, i * CLUB); // the under-21 teams move up by the number of new senior teams
@@ -1094,7 +1128,7 @@ function adaptApply(dir, outDir, choices, opts = {}) {
             changed.add("nat_club.dat");
             changed.add("nation.dat");
             nationsAdded = k;
-            report.push(`${k} nation${k > 1 ? "s" : ""} added: the under-21 teams of the old nations moved up by ${k} ids (nat_club.dat); nothing else refers to them.`);
+            report.push(`${k} nation${k > 1 ? "s" : ""} added: the under-21 teams of the old nations moved up by ${k} ids (nat_club.dat), and the ${refs} places that name them follow.`);
         }
     }
     // clubs of a nation that sit in the shared leagues of the old game ("A Premier Division", "A Lower Division": no nation) go into the nation's own new leagues
@@ -1382,6 +1416,46 @@ function adaptApply(dir, outDir, choices, opts = {}) {
             for (let k = 0; k < c; k++)
                 F["club.dat"].writeInt32LE(wantS[k].res, (first + k) * CLUB + 96);
             report.push(`STATE LEAGUES: ${c} new empty Brazilian clubs (${wantS.slice(0, c).map(w => w.name).join(", ")}) because the exe's state leagues need more clubs`);
+        }
+    }
+    // The Brazilian Cup (bra_cup..cpp 974, 0x427f00) also needs 5 clubs of the National First Division among the clubs of the state championships, after the
+    // best club of each of the 12 states has left the list: 17 are always enough. The 77-78 database keeps its First Division clubs in the state LOWER
+    // divisions (only 2 of 28 are in a championship), so the strongest ones change place with the weakest other club of their state's championship
+    // (at most 3 per state, so that a championship of 10 clubs keeps enough others for the cup).
+    if (plan.retro && opts.gameData) {
+        const cc6 = F["club_comp.dat"], cl6 = F["club.dat"], ccN = names(cc6, COMP, 4, 51).map(low), braz = nationName.findIndex(n => low(n) === "brazil");
+        const first = ccN.indexOf("brazilian national first division"), champOf = new Map(), champs = new Set();
+        ccN.forEach((n, i) => { if (!/^brazilian .* state championship$/.test(n))
+            return; champs.add(i); const l = ccN.indexOf(n.replace("state championship", "lower division")); if (l >= 0)
+            champOf.set(l, i); });
+        const at = (r, off) => cl6.readInt32LE(r * CLUB + off), rp = (r) => cl6.readInt16LE(r * CLUB + 128);
+        const mine = [];
+        if (braz >= 0 && first >= 0)
+            for (let r = 0; (r + 1) * CLUB <= cl6.length; r++)
+                if (at(r, 83) === braz)
+                    mine.push(r);
+        let inside = mine.filter(r => at(r, 87) === first && champs.has(at(r, 96))).length;
+        if (mine.length && inside < 17) {
+            const perState = new Map(), moved = [];
+            for (const r of mine.filter(x => at(x, 87) === first && champOf.has(at(x, 96))).sort((x, y) => rp(y) - rp(x) || x - y)) {
+                if (inside >= 17)
+                    break;
+                const lower = at(r, 96), champ = champOf.get(lower);
+                if ((perState.get(champ) ?? 0) >= 3)
+                    continue;
+                const out = mine.filter(x => at(x, 96) === champ && at(x, 87) !== first).sort((x, y) => rp(x) - rp(y) || x - y)[0];
+                if (out === undefined)
+                    continue;
+                cl6.writeInt32LE(champ, r * CLUB + 96);
+                cl6.writeInt32LE(lower, out * CLUB + 96);
+                perState.set(champ, (perState.get(champ) ?? 0) + 1);
+                inside++;
+                moved.push((0, text_1.decodeText)(cl6, r * CLUB + 4, 51));
+            }
+            if (moved.length) {
+                changed.add("club.dat");
+                report.push(`STATE LEAGUES: ${moved.length} clubs of the Brazilian National First Division moved from the lower division of their state to its championship (the Brazilian Cup needs them): ${moved.join(", ")}`);
+            }
         }
     }
     // Nations with too few clubs: the exe's continental cups take the clubs of every nation of the continent by the nation's places (Champions
@@ -1833,5 +1907,5 @@ function adaptApply(dir, outDir, choices, opts = {}) {
     }
     fs.writeFileSync(path.join(outDir, "adapt report.txt"), report.join("\n") + "\n");
     void ids;
-    return { outDir, written, report, added: { comps: newComps.length, awards: newAwards.length, colours: newColours.length }, renamed, fillers, moved, nations: nationsAdded, activated, clubs: clubsAdded, exe: exeRes };
+    return { outDir, dataDir, written, report, added: { comps: newComps.length, awards: newAwards.length, colours: newColours.length }, renamed, fillers, moved, nations: nationsAdded, activated, clubs: clubsAdded, exe: exeRes };
 }

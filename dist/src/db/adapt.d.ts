@@ -64,7 +64,8 @@ export interface AdaptPlan {
     };
 }
 export interface AdaptResult {
-    outDir: string;
+    outDir: string; /** the folder with the database files (the Data folder inside outDir) */
+    dataDir: string;
     written: {
         file: string;
         bytes: number;

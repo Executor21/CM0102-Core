@@ -51,6 +51,9 @@ export declare class Database {
     get plOff(): number;
     get pfOff(): number;
     so(sid: number): number;
+    /** offset of the 12 preference numbers of a person (favourite clubs 3, disliked clubs 3, favourite people 3, disliked people 3), or -1. The original
+     *  database (157-byte people) keeps them inside the person's record; the databases of the Updater have a table of their own. */
+    prefsOff(sid: number): number;
     /** offset of the player record of a staff member, or -1 */
     po(sid: number): number;
     /** offset of the non-player record of a staff member, or -1 */

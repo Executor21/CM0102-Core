@@ -41,6 +41,7 @@ exports.fixShortDivisions = fixShortDivisions;
 // 4.1 (2026-12-23): limits read from the Rust port of cm0102.exe (CM0102 Rust 2.0, rust/src/motor/comp/**): nations per continent that the
 // qualifier competitions need, Irish league sizes, and a fix for divisions that have fewer clubs than the game's league needs.
 // Read from the code only, not tried in the game by us.
+const config_1 = require("./config");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const S = __importStar(require("./schema"));
@@ -70,13 +71,13 @@ function zoneProblems(db, dir) {
     const cn = continentNames(db, dir);
     if (!cn.length)
         return [];
-    const idx = (n) => cn.findIndex(c => low(c) === low(n));
+    const idx = (n) => cn.findIndex(c => low(config_1.CONFIG.originalName("continent", c)) === low(n));
     const nb = db.nbuf, out = [];
     const per = new Map();
     let r6 = 0, r7 = 0;
     const na = idx("North America");
     for (let i = 0; i + S.NATION_SIZE <= nb.length; i += S.NATION_SIZE) {
-        const c = nb.readInt32LE(i + 113), nm = low((0, text_1.decodeText)(nb, i + 4, 51));
+        const c = nb.readInt32LE(i + 113), nm = low(config_1.CONFIG.originalName("nation", (0, text_1.decodeText)(nb, i + 4, 51)));
         if (hasCont(c, cn.length)) {
             if (!ZONES.some(z => z.continent === cn[c] && z.exclude?.includes(nm)))
                 per.set(c, (per.get(c) ?? 0) + 1);
@@ -106,7 +107,7 @@ function fixZones(db, dir) {
     const cn = continentNames(db, dir);
     if (!cn.length)
         return { activated: 0 };
-    const idx = (n) => cn.findIndex(c => low(c) === low(n));
+    const idx = (n) => cn.findIndex(c => low(config_1.CONFIG.originalName("continent", c)) === low(n));
     const ref = new Map(zonedata_1.REF_NATIONS.map(r => [low(r[0]), r]));
     const nb = db.nbuf;
     let activated = 0;
@@ -122,7 +123,7 @@ function fixZones(db, dir) {
     for (let i = 0; i + S.NATION_SIZE <= nb.length; i += S.NATION_SIZE) {
         if (hasCont(nb.readInt32LE(i + 113), cn.length))
             continue;
-        const r = ref.get(low((0, text_1.decodeText)(nb, i + 4, 51)));
+        const r = ref.get(low(config_1.CONFIG.originalName("nation", (0, text_1.decodeText)(nb, i + 4, 51))));
         if (!r || !want.has(r[1]))
             continue;
         const c = idx(r[1]);
@@ -144,9 +145,9 @@ function irishProblems(db) {
     const c = (0, rules_1.divisionCounts)(db), out = [];
     db.comps.forEach((n, id) => {
         const k = c.get(id) ?? 0;
-        if (low(n) === "irish premier division" && k && k !== 10 && k !== 12)
+        if (low(config_1.CONFIG.originalName("comp", n)) === "irish premier division" && k && k !== 10 && k !== 12)
             out.push(`${n}: ${k} clubs, the game builds it only with 10 or 12`);
-        if (low(n) === "irish first division" && k && (k < 9 || k > 12))
+        if (low(config_1.CONFIG.originalName("comp", n)) === "irish first division" && k && (k < 9 || k > 12))
             out.push(`${n}: ${k} clubs, the game builds it only with 9 to 12`);
     });
     return out;

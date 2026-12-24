@@ -206,8 +206,10 @@ for (const file of helpers_1.SAVES) {
     strict_1.default.equal(dv.getUint32(L.byName.get("edit_count").offset, true), 2);
     strict_1.default.equal(dv.getUint32(L.byName.get("schema_version").offset, true), 1);
 });
-(0, node_test_1.default)("a save of another schema version is refused", { skip: helpers_1.skipNoGame }, () => {
-    const s = src_1.SaveGame.open((0, helpers_1.readCached)(helpers_1.SAVES[0]), schema);
+(0, node_test_1.default)("a save of another schema version is refused", { skip: helpers_1.skipNoGame }, (t) => {
+    const s = helpers_1.SAVES.map((f) => src_1.SaveGame.open((0, helpers_1.readCached)(f), schema)).find((x) => x.container.has("bosman_schema.dat"));
+    if (!s)
+        return t.skip("no saved game of Bosman Edition");
     const b = s.container.read("bosman_schema.dat");
     new DataView(b.buffer, b.byteOffset).setUint32(8, 2, true);
     s.container.markChanged("bosman_schema.dat");

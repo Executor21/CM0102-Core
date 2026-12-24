@@ -2,9 +2,11 @@
 'use strict';
 /** columns: array of {id, caption}; getText(colId, staff) -> string */
 function writeCsv(players, columns, getText) {
-    const lines = [columns.map((c) => c.caption).join(';')];
+    // a text with the separator, a quote or a line break goes in quotes, so that every value stays in its own column
+    const cell = (t) => { t = String(t ?? ''); return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const lines = [columns.map((c) => cell(c.caption)).join(';')];
     for (const s of players)
-        lines.push(columns.map((c) => getText(c.id, s)).join(';'));
+        lines.push(columns.map((c) => cell(getText(c.id, s))).join(';'));
     return lines.join('\r\n') + '\r\n';
 }
 function writeTxt(players, columns, getText) {

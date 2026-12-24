@@ -86,7 +86,7 @@ test("needed names: a renamed nation stops the load in both games", { skip: skip
   assert.match(p.games.bosman.notes[0].text, /Holland/);
 });
 
-test("detectGame: Bosman Edition from its folder, its game folder or its exe", { skip: skipB }, () => {
+test("detectGame: Bosman Edition from its folder, its game folder or its exe", { skip: skipB || (fs.existsSync(path.join(BOSMAN, "game", "Data-3.9.60")) ? false : "this Bosman Edition has no Data-3.9.60 folder") }, () => {
   const user = tmpDir();
   fs.mkdirSync(path.join(user, "Databases", "My DB"), { recursive: true });
   for (const f of fs.readdirSync(path.join(BOSMAN, "game", "Data-3.9.60"))) fs.copyFileSync(path.join(BOSMAN, "game", "Data-3.9.60", f), path.join(user, "Databases", "My DB", f));

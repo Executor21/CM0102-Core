@@ -60,6 +60,7 @@ exports.loadChecks = loadChecks;
 //
 // Not built (and why): the cup pools (guide #6: needs one table per cup from the Rust code), the host-country table (#13: it only holds nation KEYS,
 // which "game_keys" already checks), squads >= 15 after the virtual top-up (#5: u21_short, reserve_short, club_no_nation, div_no_nation already hold it).
+const config_1 = require("./config");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const S = __importStar(require("./schema"));
@@ -85,7 +86,7 @@ function compInfo(db) {
     const byName = new Map();
     const nat = [], cont = [];
     for (let i = 0; i < n; i++) {
-        const k = low(txt(cc, i * COMP + 4, 51));
+        const k = low(config_1.CONFIG.originalName("comp", txt(cc, i * COMP + 4, 51)));
         if (!byName.has(k))
             byName.set(k, i);
         nat.push(cc.readInt32LE(i * COMP + 93));
@@ -316,7 +317,7 @@ function coachSlotProblems(db) {
 }
 // ---- 8. Brazilian state leagues ----------------------------------------------------------------------------------------------------------------------
 function brazilStateProblems(db) {
-    const ci = compInfo(db), bra = db.nations.findIndex(n => low(n) === "brazil");
+    const ci = compInfo(db), bra = db.nations.findIndex(n => low(config_1.CONFIG.originalName("nation", n)) === "brazil");
     if (bra < 0)
         return [];
     const cnt = new Map();
@@ -344,7 +345,7 @@ function mlsProblems(db) {
         return [];
     const by = new Map();
     for (let c = 0; c < db.nDom; c++) {
-        const k = plain(db.clubNames[c]);
+        const k = plain(config_1.CONFIG.originalName("club", db.clubNames[c]));
         if (!by.has(k))
             by.set(k, c);
     }

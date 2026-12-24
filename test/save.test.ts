@@ -155,8 +155,9 @@ test("markEdited adds bosman_edited.dat, and counts later edits", { skip: skipNo
   assert.equal(dv.getUint32(L.byName.get("schema_version")!.offset, true), 1);
 });
 
-test("a save of another schema version is refused", { skip: skipNoGame }, () => {
-  const s = SaveGame.open(readCached(SAVES[0]), schema);
+test("a save of another schema version is refused", { skip: skipNoGame }, (t) => {
+  const s = SAVES.map((f) => SaveGame.open(readCached(f), schema)).find((x) => x.container.has("bosman_schema.dat"));
+  if (!s) return t.skip("no saved game of Bosman Edition");
   const b = s.container.read("bosman_schema.dat");
   new DataView(b.buffer, b.byteOffset).setUint32(8, 2, true);
   s.container.markChanged("bosman_schema.dat");

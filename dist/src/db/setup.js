@@ -285,7 +285,7 @@ function parseDmy(s, what) {
     if (!m)
         throw new binary_1.CMError(`${what}: write the date as DD/MM/YYYY`);
     const d = +m[1], mo = +m[2], y = +m[3];
-    if (mo < 1 || mo > 12 || d < 1 || d > 31)
+    if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate())
         throw new binary_1.CMError(`${what}: not a real date`);
     if (y < 1980 || y > 2010)
         throw new binary_1.CMError(`${what}: the game reads only the years 1980-2010`);
