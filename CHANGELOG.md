@@ -1,5 +1,8 @@
 # Changelog — cm0102-core
 
+## 1.6.0
+- **Fix, names in the exe (`exe/data/names.json`, `db/keysites.ts`, `data/keysites.ts`):** 16 addresses only looked like the pointer of a name and are out of the lists. 15 are in the table of random numbers (harmless). One, 0x4c61dd, is code of `ConmebolSeeding::update_for_new_season`: a new name for the award "French Second Division Team of the Week" changed four bytes of it. `pristine.json` keeps the original bytes of all 16 places, so an exe that was changed by an earlier version is still put right.
+
 ## 1.5.0
 - **Scout, random potentials:** the search range of the potential ability is 0 - 200 again. The random potentials of a database are chosen with `negativePotential: { minus2, minus1 }`: ticked ones are found alone, or next to the players of the range when the range was changed too. A saved game has none (the game gives every player a number at the start), so there the choice does nothing.
 
