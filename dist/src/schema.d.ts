@@ -151,6 +151,7 @@ export declare function loadSchema(json: unknown): Schema;
  */
 export declare function recordLayout(schema: Schema, name: string, opts?: {
     named?: boolean;
+    dbNames?: boolean;
 }): RecordLayout;
 /** The rating rule of the player table (save form), or null when the schema has none. */
 export declare function ratingRule(schema: Schema): RatingRule | null;

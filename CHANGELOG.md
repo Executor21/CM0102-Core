@@ -1,5 +1,11 @@
 # Changelog — cm0102-core
 
+## 1.2.0
+- **Database fields with CM Database Tool's names and signs** (`recordLayout(schema, name, { dbNames: true })`, used by `Database` for database files only; saves and plain layouts are unchanged): `squad_number`, `formation_preferred`, `last_position`, `professional_status`, `training`, `plc` are read as signed bytes (255 = -1); staff `caps`, `goals`, `squad_type`, `class`, `valuation` and `year_of_birth` (schema.json calls it `age`; in a database it holds the year); the 21 non-player attributes (`attacking` ... `youngsters`); club `cash`, `attendance`, `min_attendance`, `max_attendance`. The old schema names stay usable as aliases (same bytes). `test/overlay.test.ts`.
+- `save.ts`: the rating fields of a save's player table are retyped without losing the other names of a field (aliases).
+- **DB Tool club row count fixed:** `src/db/database.ts` takes the number of clubs from index.dat, not from the length of club.dat. October 2003, October 2004 (2004T), Summer 2004 and September 2005 have 1-3 extra rows after the clubs, which moved the national teams (nat_club ids) of those databases by 1-3. (Adapt To CM0102 and Re-slot still count rows from the file; they are not used on those databases.)
+- Checked: CM Scout, CM3 Series Suite (98/99, 99/00, 00/01 saves) and CM Save Editor give identical output to 1.1 (every cell of every column; 25 Save Editor tests), PA -1/-2 shown as before.
+
 ## 1.1.0
 - **Scout code in the library** (`src/scout`, plain JavaScript, compiled to `dist/src/scout`): `scoutWeights`, `roleRating`, `search`, `scout`, `columnDefs`, `cmfunctions`, `pls`, `plsTrailer`, `inmatch`, `writers`: the ten files that CM Scout 4.4 and CM3 Series Suite 2.1 carried as identical copies. `inmatch.setRelative(list)` gives it the app's names of the relative attribute fields (it used to read them from the app's `format.js`).
 - `scripts/vendor.mjs` has two new parts: `save` (the save and database reader as TypeScript source into `src/cm0102-core/`, for CM Save Editor) and `lib` (the compiled reader and the scout parts into `lib/cm0102-core/`, for CM Scout and CM3 Series Suite).

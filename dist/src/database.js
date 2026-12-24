@@ -18,6 +18,8 @@ exports.Database = void 0;
  */
 const errors_1 = require("./errors");
 const schema_1 = require("./schema");
+/** database files get the names and signs of CM Database Tool (schema.ts OVERLAYS) on top of schema.json */
+const DB = { dbNames: true };
 const table_1 = require("./table");
 const text_1 = require("./text");
 const HEADER = 8, ENTRY = 67;
@@ -92,14 +94,14 @@ class Database {
         const info = this.tableIdInfo(e.tableId);
         if (!info)
             throw new errors_1.CMError(`index.dat: table id ${e.tableId} is not in schema.json`, "db_table");
-        let L = (0, schema_1.recordLayout)(this.schema, info.record);
+        let L = (0, schema_1.recordLayout)(this.schema, info.record, DB);
         const formats = this.schema.database_formats;
         const alt = formats?.find((x) => x.table_id === e.tableId && x.format === e.format);
         if (alt && !info.formats.includes(e.format))
-            L = (0, schema_1.recordLayout)(this.schema, alt.record);
+            L = (0, schema_1.recordLayout)(this.schema, alt.record, DB);
         else if (info.table === "staff") {
             // the 157-byte database form, or the 110-byte save form: the one that ends where the next table of the file starts
-            const save = (0, schema_1.recordLayout)(this.schema, this.schema.tables.staff.save.record);
+            const save = (0, schema_1.recordLayout)(this.schema, this.schema.tables.staff.save.record, DB);
             const end = this.nextOffset(e);
             if (e.count > 0 && end !== null && e.offset + e.count * save.size === end && e.offset + e.count * L.size !== end)
                 L = save;
@@ -113,7 +115,7 @@ class Database {
         const e = this.entries.find((x) => x.tableId === 6);
         if (!e)
             return null;
-        return this.entryLayout(e).size === (0, schema_1.recordLayout)(this.schema, "staff_file").size ? "file" : "save";
+        return this.entryLayout(e).size === (0, schema_1.recordLayout)(this.schema, "staff_file", DB).size ? "file" : "save";
     }
     /** the offset of the next table in the same file, or its size */
     nextOffset(e) {
