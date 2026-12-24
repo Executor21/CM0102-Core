@@ -8,6 +8,7 @@
 - **Fix, bulk edit:** adding to or taking from a value leaves the random codes (PA -1, -2, attribute 0) as they are and never makes one.
 - **Fix, merge of many pairs:** pairs that share a person become one person.
 - **Fix, saving a club or a competition:** a rival or a winner that was not changed keeps its id when two teams have the same name; the under-21 competitions get under-21 teams.
+- **Fix, names in the exe (`exe/core/dbnames.js`):** a new name for a competition no longer renames another one whose name is its second spelling (Belgian Third Division, Swedish Second Division, Portuguese Second Division B).
 - Fixes: impossible dates in player_setup.cfg are refused; a new non-player has no preferred players (-1, was person 0); the csv delimiter is found when a quoted text holds another one; Restore leaves `index.dat.before_history` alone; a new blank database does not copy the journal; no temporary file stays after a failed backup.
 - **Scout:** the search default for the potential ability starts from -2, so the random potentials (-1, -2) are found; January and February dates of leap years were one day early; csv texts with `;` or quotes are quoted.
 - `CONFIG.originalName` (Database Builder): the checks and fixed league sizes can go by the original name of a renamed record.
