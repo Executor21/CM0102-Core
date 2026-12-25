@@ -917,6 +917,10 @@ function createPeople(db, plan) {
     const ids = [];
     const stNew = [], plNew = [], npNew = [], pfNew = [];
     let ci = 0;
+    db.reserveNames(plan.creates.flatMap(({ spec: p }) => [
+        ...(p.first && p.second ? [{ kind: "first", text: p.first, nation: p.nation1 }, { kind: "second", text: p.second, nation: p.nation1 }] : []),
+        { kind: "common", text: p.common, nation: p.nation1 }
+    ]));
     for (const { spec } of plan.creates) {
         if (ci++ % 2000 === 0)
             (0, progress_1.progress)("apply", ci - 1, plan.creates.length);

@@ -101,6 +101,33 @@ export declare class Database {
     nameIndex(kind: S.NameKind, text: string, nation: number): number | null;
     /** appends one name record; the table grows in large steps (Buffer.concat for every new name copied the whole table each time) */
     private appendName;
+    private nameNations;
+    private rowNation;
+    /** the runs of rows of each nation, in table order, as the game counts them (rows without a nation do not end a run) */
+    nameRuns(kind: S.NameKind): Map<number, number[][]>;
+    /** nations whose names are in several places of the table, so that the game uses only a small part of them */
+    splitNames(kind: S.NameKind): {
+        nation: number;
+        runs: number[][];
+        longest: number;
+        total: number;
+        used: number;
+    }[];
+    private writeNameNation;
+    /** Puts the names of such nations right: the longest run keeps the nation and the other rows lose it. When no run has half of the names
+     *  they are copied into one new run. No row moves, so everybody keeps his name. Returns the number of nations (per table). */
+    repairNames(): number;
+    private addName;
+    /** copies rows to the end of the table as names of one nation, each text once */
+    private copyNames;
+    /** Before many people are added: a nation that has no names yet, or fewer than it gets now (a new nation), gets them in one run. */
+    reserveNames(want: {
+        kind: S.NameKind;
+        text: string;
+        nation: number;
+    }[]): void;
+    /** Gives a name row another nation when that leaves the names of every nation together, else no nation (-1). Returns what was written. */
+    setNameNation(kind: S.NameKind, i: number, nation: number): number;
     getName(kind: S.NameKind, text: string, nation: number): number;
     /** one person fewer uses this name: nothing to change, the name row keeps its weight (see derivedCounts) */
     dropName(_kind: S.NameKind, _idx: number): void;

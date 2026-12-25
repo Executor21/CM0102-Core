@@ -60,7 +60,7 @@ const fixers2_1 = require("./fixers2");
 const loadchecks_1 = require("./loadchecks");
 const editor_1 = require("./editor");
 const LEVEL = { no_place: "stop", job_records: "warn", no_place_nat: "info", game_keys: "stop", game_keys_new: "warn", game_keys_exe: "info", division_size: "stop", division_size_exe: "warn", setup_stop: "stop", squad_twice: "stop", u21_short: "warn", reserve_short: "warn", div_no_nation: "warn", zone_nations: "stop", zone_nations_exe: "warn", irish_size: "stop",
-    setup_warn: "warn", utf8_text: "warn", club_no_nation: "warn", name_index: "warn", dob_range: "warn", derived: "warn", club_same_name: "info", euro_cfg: "warn", euro_cfg_names: "stop",
+    setup_warn: "warn", utf8_text: "warn", club_no_nation: "warn", name_index: "warn", name_runs: "warn", dob_range: "warn", derived: "warn", club_same_name: "info", euro_cfg: "warn", euro_cfg_names: "stop",
     hist_orphan: "info", hist_year: "info", hist_noclub: "info", duplicates: "info", orphans: "info" };
 const MAX_EX = 25;
 // The new-game set-up (cm0102.exe 0x535a80, 0x53684b / 0x537c71; CM 01/02 Bosman Edition research
@@ -222,6 +222,9 @@ function collect(dir, target = "auto") {
     for (const p of (0, editor_1.nameIndexProblems)(db))
         names.push(`${p.kind} names: index.dat ${p.index}, file ${p.file} - ${p.used} people use the names past ${p.index}`);
     add("name_index", "Names the game does not read (index.dat count too small)", names, "Correct the counts", "Players with those names do not show up in the game.");
+    const KIND = { first: "first names", second: "second names", common: "common names" };
+    add("name_runs", "Nations whose new players would get foreign names", ["first", "second", "common"].flatMap(k => db.splitNames(k).sort((a, b) => b.total - a.total)
+        .map(p => `${db.nations[p.nation]}: ${p.total} ${KIND[k]}, the game uses only ${p.used}`)), "Put the names of each nation together", "The game gives the new players of a nation the names that stand together in the name tables, and it keeps only the last group of each nation. When a tool added a name of the nation at the end of the table, only that one is left, and with 10 or fewer first names or 100 or fewer second names the game takes names of other nations. CM Database Tool up to 6.6 and CM Database Builder up to 2.6 did this too. The fix keeps the big group of each nation and takes the nation off the loose rows. Nobody's name changes. Fault found by maxevans60 (CM 01/02 Bosman Edition).");
     const d = db.derivedProblems();
     add("derived", "Club lists and counters that do not match the people", [
         ...(d.rosters ? [`${d.rosters} clubs whose list of people differs`] : []), ...(d.names ? [`${d.names} name usage counters`] : []), ...(d.nations ? [`${d.nations} nation counters`] : [])
@@ -459,6 +462,9 @@ function edValidateFix(dir, ids, target = "auto") {
                 done.setupTexts = r.n;
             }
         }
+    }
+    if (want.has("name_runs")) {
+        done.name_runs = db.repairNames();
     }
     // name_index: save() writes the right name counts every time
     (0, progress_1.trace)(`fix: ${[...want].join(", ")}: changes made, saving`);

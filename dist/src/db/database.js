@@ -63,6 +63,11 @@ class Database {
         // -- name tables ---------------------------------------------------------------------
         this.nameMap = {};
         this.nameBack = {};
+        // The game (0x539750) keeps ONE run of rows for each nation, the last one, and gives the names of that run to the nation's new players;
+        // with 10 or fewer first names or 100 or fewer second names there it takes names of other nations. So a new row at the end of the table
+        // must not carry a nation that has its names elsewhere: it gets nation -1, which the game skips (the SI database has such rows too).
+        // Fault found by maxevans60 (CM 01/02 Bosman Edition, F248).
+        this.nameNations = {};
         this.dir = dir;
         const ip = path.join(dir, "index.dat");
         if (!fs.existsSync(ip))
@@ -517,23 +522,156 @@ class Database {
         rec.copy(back, cur.length);
         this.names[kind] = back.subarray(0, need);
     }
+    rowNation(kind, i) {
+        const n = this.names[kind].readInt32LE(i * S.NAME_SIZE + 55);
+        return n >= 0 && n < this.nations.length ? n : -1;
+    }
+    /** the runs of rows of each nation, in table order, as the game counts them (rows without a nation do not end a run) */
+    nameRuns(kind) {
+        const out = new Map(), rows = this.names[kind].length / S.NAME_SIZE;
+        let cur = -1, run = [];
+        for (let i = 0; i < rows; i++) {
+            const n = this.rowNation(kind, i);
+            if (n < 0)
+                continue;
+            if (n !== cur) {
+                run = [];
+                cur = n;
+                const l = out.get(n);
+                if (l)
+                    l.push(run);
+                else
+                    out.set(n, [run]);
+            }
+            run.push(i);
+        }
+        return out;
+    }
+    /** nations whose names are in several places of the table, so that the game uses only a small part of them */
+    splitNames(kind) {
+        const out = [];
+        for (const [nation, runs] of this.nameRuns(kind)) {
+            if (runs.length < 2)
+                continue;
+            const longest = Math.max(...runs.map(r => r.length)), total = runs.reduce((a, r) => a + r.length, 0), used = runs[runs.length - 1].length;
+            if (used < longest || used * 2 < total)
+                out.push({ nation, runs, longest, total, used });
+        }
+        return out;
+    }
+    writeNameNation(kind, i, nation) {
+        this.names[kind].writeInt32LE(nation, i * S.NAME_SIZE + 55);
+        this.dirty.add(S.NAME_FILE[kind]);
+        delete this.nameMap[kind];
+        delete this.nameNations[kind];
+    }
+    /** Puts the names of such nations right: the longest run keeps the nation and the other rows lose it. When no run has half of the names
+     *  they are copied into one new run. No row moves, so everybody keeps his name. Returns the number of nations (per table). */
+    repairNames() {
+        let fixed = 0;
+        for (const kind of ["first", "second", "common"])
+            for (const { nation, runs, longest, total } of this.splitNames(kind)) {
+                const keep = longest * 2 >= total ? runs.filter(r => r.length === longest).pop() : null;
+                for (const r of runs)
+                    if (r !== keep)
+                        for (const i of r)
+                            this.writeNameNation(kind, i, -1);
+                if (!keep)
+                    this.copyNames(kind, nation, runs.flat());
+                fixed++;
+            }
+        return fixed;
+    }
+    addName(kind, text, nation, weight) {
+        const idx = this.names[kind].length / S.NAME_SIZE, rec = Buffer.alloc(S.NAME_SIZE);
+        (0, text_1.encodeText)(text, 51).copy(rec, 0);
+        rec.writeInt32LE(idx, 51);
+        rec.writeInt32LE(nation, 55);
+        rec.writeInt8(weight, 59);
+        this.appendName(kind, rec);
+        this.nameList[kind].push(text);
+        const key = nation + "|" + text, m = this.nameMap[kind];
+        if (m && !m.has(key))
+            m.set(key, idx);
+        if (nation >= 0)
+            this.nameNations[kind]?.add(nation);
+        this.dirty.add(S.NAME_FILE[kind]);
+        return idx;
+    }
+    /** copies rows to the end of the table as names of one nation, each text once */
+    copyNames(kind, nation, rows) {
+        const seen = new Set();
+        for (const i of rows) {
+            const t = this.nameList[kind][i];
+            if (!t || seen.has(t))
+                continue;
+            seen.add(t);
+            this.addName(kind, t, nation, this.names[kind].readInt8(i * S.NAME_SIZE + 59));
+        }
+    }
+    /** Before many people are added: a nation that has no names yet, or fewer than it gets now (a new nation), gets them in one run. */
+    reserveNames(want) {
+        for (const kind of ["first", "second", "common"]) {
+            const by = new Map();
+            for (const w of want)
+                if (w.kind === kind && w.text && w.nation >= 0 && w.nation < this.nations.length && this.nameIndex(kind, w.text, w.nation) === null) {
+                    const l = by.get(w.nation);
+                    if (l)
+                        l.add(w.text);
+                    else
+                        by.set(w.nation, new Set([w.text]));
+                }
+            if (!by.size)
+                continue;
+            const runs = this.nameRuns(kind);
+            for (const [nation, texts] of by) {
+                const old = (runs.get(nation) ?? []).flat();
+                if (old.length >= texts.size)
+                    continue;
+                for (const i of old)
+                    this.writeNameNation(kind, i, -1);
+                this.copyNames(kind, nation, old);
+                for (const t of texts)
+                    this.addName(kind, t, nation, 1);
+            }
+        }
+    }
+    /** Gives a name row another nation when that leaves the names of every nation together, else no nation (-1). Returns what was written. */
+    setNameNation(kind, i, nation) {
+        if (this.rowNation(kind, i) === nation)
+            return nation;
+        const parts = () => { let n = 0; for (const r of this.nameRuns(kind).values())
+            n += r.length - 1; return n; };
+        this.writeNameNation(kind, i, -1);
+        if (nation < 0)
+            return -1;
+        const before = parts();
+        this.writeNameNation(kind, i, nation);
+        if (parts() <= before)
+            return nation;
+        this.writeNameNation(kind, i, -1);
+        return -1;
+    }
     getName(kind, text, nation) {
         if (!text)
             return -1;
-        let idx = this.nameIndex(kind, text, nation);
-        if (idx === null) {
-            idx = this.names[kind].length / S.NAME_SIZE;
-            const rec = Buffer.alloc(S.NAME_SIZE);
-            (0, text_1.encodeText)(text, 51).copy(rec, 0);
-            rec.writeInt32LE(idx, 51);
-            rec.writeInt32LE(nation, 55);
-            rec.writeInt8(1, 59); // weight 1, the lowest weight of the SI databases
-            this.appendName(kind, rec);
-            this.nameList[kind].push(text);
-            this.nameMap[kind]?.set(nation + "|" + text, idx);
-            this.dirty.add(S.NAME_FILE[kind]);
+        const idx = this.nameIndex(kind, text, nation) ?? this.nameIndex(kind, text, -1);
+        if (idx !== null)
+            return idx;
+        let own = this.nameNations[kind];
+        const rows = this.names[kind].length / S.NAME_SIZE;
+        if (!own) {
+            own = new Set();
+            for (let i = 0; i < rows; i++) {
+                const n = this.rowNation(kind, i);
+                if (n >= 0)
+                    own.add(n);
+            }
+            this.nameNations[kind] = own;
         }
-        return idx;
+        const valid = nation >= 0 && nation < this.nations.length;
+        const here = valid && (!own.has(nation) || this.rowNation(kind, rows - 1) === nation); // its first name, or the table ends with its names
+        return this.addName(kind, text, here ? nation : -1, 1); // weight 1, the lowest weight of the SI databases
     }
     /** one person fewer uses this name: nothing to change, the name row keeps its weight (see derivedCounts) */
     dropName(_kind, _idx) { }

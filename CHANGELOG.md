@@ -1,5 +1,11 @@
 # Changelog — cm0102-core
 
+## 1.7.0
+- **Fix, new names (`db/database.ts`):** the game keeps one run of rows per nation in the name tables, the last one, for the names of the new players. `getName` wrote a new name at the end of the table with the nation of the person, so that nation was left with one name (Poland: 1,727 second names became 1) and its new players got names of other nations. A new row now has no nation (-1, as 72 rows of the original database) unless it is the nation's first name or the table ends with its names. Fault found by [maxevans60, CM 01/02 Bosman Edition](https://github.com/maxevans60/cm0102-bosman-edition).
+- `reserveNames`: many people of a new nation in one import get their names in one run. `setNameNation`: another nation for a name row never splits the names of a nation.
+- **Check `name_runs` and its fix (`repairNames`):** nations whose names are in several places. The longest run stays, the other rows lose the nation; no row moves and nobody's name changes. Found in 4 of 72 databases: Summer 2004, Summer 2006, CM 70-71 v3, CM 91-92 (one nation).
+- Tests: `test/db/fixes17.test.ts`.
+
 ## 1.6.0
 - **Fix, names in the exe (`exe/data/names.json`, `db/keysites.ts`, `data/keysites.ts`):** 16 addresses only looked like the pointer of a name and are out of the lists. 15 are in the table of random numbers (harmless). One, 0x4c61dd, is code of `ConmebolSeeding::update_for_new_season`: a new name for the award "French Second Division Team of the Week" changed four bytes of it. `pristine.json` keeps the original bytes of all 16 places, so an exe that was changed by an earlier version is still put right.
 
