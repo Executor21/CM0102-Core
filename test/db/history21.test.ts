@@ -87,3 +87,10 @@ test("2.1: 1981-82 is stored as 1981 in Greece, 1982 in England, and a Super Cup
   const p = await api.previewHistory(d, await sheet(rows), { start: 1995 }), of = (n: string) => p.lines.find(l => l.name === n)!;
   assert.equal(of("Greek Cup").stored, "1980-81 = 1980"); assert.equal(of("English FA Cup").stored, "1980-81 = 1981"); assert.match(of("Greek Super Cup").after, /^1989: AEK/); assert.ok(p.notes.some(n => /1 rows were left out.*1981-28/.test(n)));
 });
+test("2.1: a last winner without a nation gets it back with a cut (Kastoria), and nothing else of the clubs changes", { skip }, async () => {
+  const d = copy(CLEAN!), was = rowsOf(d, "Greek Cup"), k = new Database(d).clubNames.indexOf("Kastoria"), raw = fs.readFileSync(path.join(d, "club.dat")), at = k * S.CLUB_SIZE + S.C_NATION; assert.ok(raw.readInt32LE(at) < 0);
+  const f = await sheet([H, ...[...was].filter(([y]) => y !== 1979).map(([y, w]) => ["Greek Cup", "", `${y}-${String((y + 1) % 100).padStart(2, "0")}`, w[0], w[1], ""])]);
+  const same = await api.importHistory(d, f); assert.equal(same.plan.woken.length, 0);
+  await api.importHistory(d, f, { start: 1980 }); const db = new Database(d), now = fs.readFileSync(path.join(d, "club.dat")); assert.equal(db.nations[now.readInt32LE(at)], "Greece");
+  for (let c = 0; c < db.nDom; c++) { const o = c * S.CLUB_SIZE, a = Buffer.from(raw.subarray(o, o + S.CLUB_SIZE)), b = Buffer.from(now.subarray(o, o + S.CLUB_SIZE)); if (a.readInt32LE(S.C_NATION) < 0) { a.writeInt32LE(0, S.C_NATION); b.writeInt32LE(0, S.C_NATION); } assert.ok(a.equals(b), db.clubNames[c]); }
+});
