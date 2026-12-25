@@ -58,19 +58,22 @@ test("2.1: an award winner who is not in the database goes in as a name", { skip
 for (const v of ["v1", "v2"]) test(`2.1: ${v}: Move Dates moves only the years, there and back`, () => {
   const d = copy(path.join(SYN, v)), b = fs.readFileSync(path.join(d, "staff.dat")), db = new Database(d); let n = 0;
   api.moveDates(d, { years: -20, what: ["births"], scope: "all" }); const c = fs.readFileSync(path.join(d, "staff.dat"));
-  for (let s = 0; s < db.nStaff; s++) { const o = db.so(s) + S.S_DOB, y = b.readInt16LE(o + 2); assert.equal(c.readInt16LE(o + 2), y > 1900 ? y - 20 : y); assert.equal(c.readInt16LE(o), b.readInt16LE(o)); if (y > 1900) n++; }
+  for (let s = 0; s < db.nStaff; s++) { const o = db.so(s) + S.S_DOB, y = b.readInt16LE(o + 2); assert.equal(c.readInt16LE(o + 2), y > 1920 ? y - 20 : y); assert.equal(c.readInt16LE(o), b.readInt16LE(o)); if (y > 1900) n++; }
   assert.ok(n > 0); api.moveDates(d, { years: 20, what: ["births"], scope: "all" }); assert.ok(fs.readFileSync(path.join(d, "staff.dat")).equals(b));
 });
 test("2.1: Move Dates: wrong choices are refused", () => {
   const d = copy(path.join(SYN, "v1")), m = (a: any) => () => api.previewMoveDates(d, a);
   assert.throws(m({ years: 0, what: ["births"], scope: "all" }), /whole number/); assert.throws(m({ years: 1, what: [], scope: "all" }), /choose what/);
-  assert.throws(m({ years: 1, what: ["births"], scope: "nation", name: "Nowhere" }), /not in the database/); assert.throws(m({ years: -140, what: ["births"], scope: "all" }), /leave the years/);
+  assert.throws(m({ years: 1, what: ["births"], scope: "nation", name: "Nowhere" }), /not in the database/); assert.throws(m({ years: -140, what: ["births"], scope: "all" }), /nothing has a date/);
 });
 test("2.1: Move Dates: empty dates stay, one nation, one competition, awards", { skip }, () => {
   const d = copy(CLEAN!), db = new Database(d), b = fs.readFileSync(path.join(d, "staff.dat")), gr = db.nations.indexOf("Greece");
   const was = rowsOf(d, "Greek Cup"), eng = rowsOf(d, "English FA Cup"); api.moveDates(d, { years: 1, what: ["clubcomps"], scope: "one", name: "Greek Cup" });
   assert.deepEqual([...rowsOf(d, "Greek Cup")], [...was].map(([y, w]) => [y + 1, w])); assert.deepEqual([...rowsOf(d, "English FA Cup")], [...eng]);
   api.moveDates(d, { years: -21, what: ["births", "contracts"], scope: "nation", name: "Greece" }); const c = fs.readFileSync(path.join(d, "staff.dat")); let empty = 0, other = 0;
-  for (let s = 0; s < db.nStaff; s++) { const o = db.so(s); if (b.readInt32LE(o + S.S_NATION1) !== gr) { if (!b.subarray(o, o + db.L.size).equals(c.subarray(o, o + db.L.size))) other++; continue; } for (const p of [S.S_DOB + 2, S.S_EXPIRY + 2, S.S_JOINED + 2]) { const y = b.readInt16LE(o + p); if (y === 1900) empty++; assert.equal(c.readInt16LE(o + p), y > 1900 && y < 2200 ? y - 21 : y); } }
+  for (let s = 0; s < db.nStaff; s++) { const o = db.so(s); if (b.readInt32LE(o + S.S_NATION1) !== gr) { if (!b.subarray(o, o + db.L.size).equals(c.subarray(o, o + db.L.size))) other++; continue; } for (const p of [S.S_DOB + 2, S.S_EXPIRY + 2, S.S_JOINED + 2]) { const y = b.readInt16LE(o + p); if (y === 1900) empty++; assert.equal(c.readInt16LE(o + p), y > 1921 && y < 2200 ? y - 21 : y); } }
   assert.equal(other, 0); assert.ok(empty > 0); assert.deepEqual(api.edValidate(d).filter(x => x.level === "stop" && x.count).map(x => x.id), []);
+});
+test("2.1: the empty file for Import History is read back, and its examples change nothing", { skip }, async () => {
+  const d = copy(CLEAN!); for (const lang of ["en", "el"] as const) { const { file } = await api.historyTemplate(d, path.join(temp(), "Template"), lang), r = await api.readHistoryFile(file), p = await api.previewHistory(d, file, { correct: true }); assert.deepEqual([r.comps.length, r.awards.length, r.awards[0].points, r.comps[2].host], [3, 1, [87, 81, 50], "Argentina"]); assert.deepEqual([p.lines, p.missing, p.unknown, p.skipped], [[], [], [], []]); }
 });
