@@ -107,6 +107,10 @@ function reslot(c) {
     const rep = (b, r) => b.readInt16LE(r * CLUB + 128);
     const compRep = (r) => (r >= 0 && r * COMP + COMP <= cc.length ? cc.readInt16LE(r * COMP + 105) : -32768);
     const inSlot = new Set(), plans = [];
+    // the lower division of a nation under a name of the database ("Soviet Lower Division"): the exe does not look for it by name
+    const ownLower = (nat) => { for (let r = 0; r * COMP + COMP <= cc.length; r++)
+        if (cc.readInt32LE(r * COMP + 93) === nat && /lower division$/i.test((0, text_1.decodeText)(cc, r * COMP + 4, 51).trim()))
+            return r; return -1; };
     // 1. the slots of every nation in the clean database
     const rDom = rc.length / CLUB;
     const orphans = [];
@@ -155,7 +159,7 @@ function reslot(c) {
         }
         if (!slots.length)
             continue;
-        plans.push({ nat: on, name: nm, slots, lower: lowerName ? outComp.get(keyOf(lowerName)) ?? -1 : -1, lowerWant: Math.min(lowerWant, LOWER_CAP) });
+        plans.push({ nat: on, name: nm, slots, lower: lowerName ? outComp.get(keyOf(lowerName)) ?? ownLower(on) : -1, lowerWant: Math.min(lowerWant, LOWER_CAP) });
         for (const s of slots) {
             inSlot.add(s.div);
             if (s.res >= 0)

@@ -1,4 +1,16 @@
 import type { KeyKind } from "./rules";
+/** Old databases (65-66 to 84-85) have the nation of the time in a row of its own (West Germany, the Soviet Union: all the clubs and players) and a switched off,
+ *  empty row with the modern name. [the name the exe plays, the nation of the time] */
+export declare const OLD_NATIONS: [string, string][];
+export interface OldNation {
+    main: string; /** the nation of the database that takes them */
+    old: string; /** clubs with 11 or more players */
+    clubs: number;
+    mainRow: number;
+    oldRow: number;
+}
+/** the old nations of this database that can take the place of the modern one: the modern row has no players, the old one has at least 12 clubs with a squad */
+export declare function findOldNations(nationB: Buffer, clubB: Buffer): OldNation[];
 export type AdaptAction = "add" | "rename" | "filler" | "cannot";
 export interface AdaptItem {
     id: string;
@@ -25,7 +37,8 @@ export interface AdaptGlobal {
     name: string;
 }
 export interface AdaptLeague {
-    nation: string;
+    nation: string; /** the nation of the time that plays these leagues (West Germany in the leagues of Germany) */
+    old?: string;
     clubs: number;
     withPeople: number;
     playable: boolean;
@@ -55,6 +68,9 @@ export interface AdaptPlan {
     };
     /** an old database (1965 to 1980): the CM0102 row order but few of its names */
     retro: boolean;
+    /** the old nations that this database can play in the place of the modern one, and whether this plan does it */
+    oldNations: OldNation[];
+    playOld: boolean;
     /** the database's own exe, when one was found next to it and its names are read: file, how many names it changed, how many rows were matched with it */
     dbExe?: {
         file: string;
@@ -99,8 +115,9 @@ export declare function countedClubs(idx: {
 /** the words of a name, with the spellings that differ between the game's databases made equal */
 export declare function words(s: string): Set<string>;
 export declare function similarity(a: Set<string>, b: Set<string>): number;
-/** dbExe: undefined = look for the exe of the database next to the folder, "" = do not read any, else the exe to read */
-export declare function adaptPlan(dir: string, gameData?: string, dbExe?: string): AdaptPlan;
+/** dbExe: undefined = look for the exe of the database next to the folder, "" = do not read any, else the exe to read.
+ *  playOld: West Germany and the Soviet Union of an old database play in the leagues of Germany and Russia */
+export declare function adaptPlan(dir: string, gameData?: string, dbExe?: string, playOld?: boolean): AdaptPlan;
 /** choices: item id -> true/false (rename / filler on or off); an item that is turned off becomes a new empty row (rename) or is left alone (filler) */
 export declare function adaptApply(dir: string, outDir: string, choices: Record<string, boolean>, opts?: {
     gameData?: string; /** the exe of the database whose names are read ("" = none, undefined = the one next to the folder) */
@@ -113,7 +130,7 @@ export declare function adaptApply(dir: string, outDir: string, choices: Record<
     compsOff?: string[];
     hideLeagues?: boolean; /** with an exe: a league the exe needs that cannot be filled is switched off (the Big On-Off Switch place of that league) instead of getting empty clubs */
     offShort?: boolean; /** with an exe: the nations, competitions and awards keep the database's own names; the exe is changed to look for them */
-    keepNames?: boolean; /** with keepNames: play West Germany and the USSR (default NO since 5.7: untested, may end in date..cpp 114) */
-    keepAlias?: boolean; /** old databases: deal the clubs into the league places of the clean exe by nation (default on) */
+    keepNames?: boolean; /** old databases: West Germany and the Soviet Union play in the leagues of Germany and Russia. With an exe they keep their names (the exe looks for them), without one they are called Germany and Russia */
+    playOld?: boolean; /** old databases: deal the clubs into the league places of the clean exe by nation (default on) */
     reslot?: boolean;
 }): AdaptResult;

@@ -63,3 +63,27 @@ test("the state championships of Brazil hold enough National First Division club
   assert.ok(firstDiv - [...best.values()].filter(b => b.first).length >= 5, `${firstDiv} First Division clubs in the state championships`);
   fs.rmSync(out, { recursive: true, force: true });
 });
+
+// The makers of 70-71 exchanged the names: the row "West Germany" holds the clubs and "Germany" is empty (the same for Soviet Union / Russia).
+test("1.8: West Germany and the Soviet Union play in the leagues of Germany and Russia with their own clubs", { skip: !RETRO || !CLEAN }, () => {
+  const plan = adaptPlan(RETRO!, CLEAN, undefined, true);
+  assert.deepEqual(plan.oldNations.map(o => `${o.old}>${o.main}`).sort(), ["Soviet Union>Russia", "West Germany>Germany"]);
+  for (const n of ["Germany", "Russia"]) assert.equal(plan.leagues.find(l => l.nation === n)?.playable, true);
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "oldnat-")), dir = path.join(out, "o");
+  const choices: Record<string, boolean> = {}; for (const it of plan.items) choices[it.id] = it.on;
+  adaptApply(RETRO!, dir, choices, { gameData: CLEAN, full: true, text: false, playOld: true });
+  assert.deepEqual(slotReport(path.join(dir, "Data"), CLEAN!, ["Germany", "Russia"]).filter(x => x.have < x.want), []);
+  const rd = (f: string) => fs.readFileSync(path.join(dir, "Data", f)), club = rd("club.dat"), comp = rd("club_comp.dat"), nation = rd("nation.dat");
+  const text = (b: Buffer, o: number) => { const s = b.toString("latin1", o, o + 51); return s.slice(0, (s + "\0").indexOf("\0")); };
+  const nationOf = (name: string) => { for (let o = 0; o < nation.length; o += 290) if (text(nation, o + 4) === name) return o / 290; return -1; };
+  const retro = fs.readFileSync(path.join(RETRO!, "nation.dat"));
+  for (const [league, main, old] of [["German First Division", "Germany", "West Germany"], ["Russian Premier Division", "Russia", "Soviet Union"]]) {
+    let own = 0, all = 0;
+    for (let o = 0; o + 581 <= club.length; o += 581) {
+      const d = club.readInt32LE(o + 87); if (d < 0 || text(comp, d * 107 + 4) !== league) continue;
+      all++; const n = club.readInt32LE(o + 83); if (text(retro, n * 290 + 4) === old && nationOf(main) === n) own++;
+    }
+    assert.ok(all >= 16, `${league}: ${all}`); assert.equal(own, all);
+  }
+  fs.rmSync(out, { recursive: true, force: true });
+});

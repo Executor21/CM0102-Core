@@ -1,5 +1,10 @@
 # Changelog — cm0102-core
 
+## 1.8.0
+- **Adapt, option `playOld` (`db/adapt.ts`, replaces `keepAlias`):** in CM 65-66, 70-71, 77-78 and 84-85 the rows "West Germany" and "Soviet Union" hold the clubs, and "Germany" and "Russia" are empty. The two rows exchange their texts while Adapt works, so the leagues and cups of Germany and Russia get the clubs of the old nations. At the end the database has its own names again and the two nation keys of the exe look for the other name (without an exe the nations are called Germany and Russia). `adaptPlan` returns `oldNations`; `findOldNations` finds them (at least 12 squads, none in the present nation). Off by default: the result without it is the same as in 1.7.
+- **`db/reslot.ts`:** the clubs that are left over go to the nation's own lower division also when the database gives it another name ("Soviet Lower Division").
+- Tests: `test/db/reslot.test.ts`.
+
 ## 1.7.0
 - **Fix, new names (`db/database.ts`):** the game keeps one run of rows per nation in the name tables, the last one, for the names of the new players. `getName` wrote a new name at the end of the table with the nation of the person, so that nation was left with one name (Poland: 1,727 second names became 1) and its new players got names of other nations. A new row now has no nation (-1, as 72 rows of the original database) unless it is the nation's first name or the table ends with its names. Fault found by [maxevans60, CM 01/02 Bosman Edition](https://github.com/maxevans60/cm0102-bosman-edition).
 - `reserveNames`: many people of a new nation in one import get their names in one run. `setNameNation`: another nation for a name row never splits the names of a nation.
