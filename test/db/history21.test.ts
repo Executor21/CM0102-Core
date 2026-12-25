@@ -77,3 +77,13 @@ test("2.1: Move Dates: empty dates stay, one nation, one competition, awards", {
 test("2.1: the empty file for Import History is read back, and its examples change nothing", { skip }, async () => {
   const d = copy(CLEAN!); for (const lang of ["en", "el"] as const) { const { file } = await api.historyTemplate(d, path.join(temp(), "Template"), lang), r = await api.readHistoryFile(file), p = await api.previewHistory(d, file, { correct: true }); assert.deepEqual([r.comps.length, r.awards.length, r.awards[0].points, r.comps[2].host], [3, 1, [87, 81, 50], "Argentina"]); assert.deepEqual([p.lines, p.missing, p.unknown, p.skipped], [[], [], [], []]); }
 });
+test("2.1: a season can be written whole, and a date that Excel made of it is read", () => {
+  const y = (t: string) => api.readSeason(t); for (const [t, n] of [["1981-82", 1982], ["1981/82", 1982], ["1981-1982", 1982], ["81-82", 1982], ["1999-00", 2000], ["1999-2000", 2000], ["2001-02-01", 2002], ["2001–02", 2002]] as const) assert.deepEqual(y(t), { year: n, season: true }, t);
+  assert.deepEqual(y("1978"), { year: 1978, season: false }); for (const t of ["", "81", "1981-83", "1981-28", "2001-05-01", "Feb-01"]) assert.equal(y(t), null, t);
+});
+test("2.1: 1981-82 is stored as 1981 in Greece, 1982 in England, and a Super Cup as the year it was played", { skip }, async () => {
+  const d = copy(CLEAN!), rows: (string | number)[][] = [H], take = ["Greek Cup", "English FA Cup"]; for (const n of take) for (const [y, w] of rowsOf(d, n)) if (w[0] && y > 1950) { const last = n === "Greek Cup" ? y + 1 : y; rows.push([n, "", `${last - 1}-${String(last % 100).padStart(2, "0")}`, w[0], w[1], ""]); }
+  rows.push(["Greek Super Cup", "", "1989-90", "AEK Athens", "Panathinaikos", ""], ["Greek Cup", "", "1981-28", "AEK Athens", "", ""]);
+  const p = await api.previewHistory(d, await sheet(rows), { start: 1995 }), of = (n: string) => p.lines.find(l => l.name === n)!;
+  assert.equal(of("Greek Cup").stored, "1980-81 = 1980"); assert.equal(of("English FA Cup").stored, "1980-81 = 1981"); assert.match(of("Greek Super Cup").after, /^1989: AEK/); assert.ok(p.notes.some(n => /1 rows were left out.*1981-28/.test(n)));
+});

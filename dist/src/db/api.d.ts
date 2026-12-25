@@ -116,3 +116,6 @@ export declare function exportAnnotated(dir: string, kind: ImportKind, file: str
 }>;
 export * from "./setup";
 export * from "./adapt";
+export * from "./historyimport";
+export * from "./historytemplate";
+export * from "./movedates";
