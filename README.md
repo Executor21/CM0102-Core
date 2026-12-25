@@ -1,7 +1,10 @@
-# cm0102-core 2.0
+# cm0102-core 2.1
 
 Shared library for the CM Tools (Executor21): reads and writes the files of **Championship Manager 01/02** and
-**CM 01/02 Bosman Edition**. TypeScript, no runtime dependencies, no GUI.
+**CM 01/02 Bosman Edition**. TypeScript, no GUI.
+
+**Runtime dependencies:** the readers of saves and databases, the calculations and the exe code need none. The Excel import and
+export of `src/db` (`tableio.ts`, `fastxlsx.ts`, `fastxlsxwrite.ts`, `historyimport.ts`) need `exceljs` and `unzipper`.
 
 > **Ελληνικά, σύντομα:** κοινή βιβλιοθήκη για όλα τα εργαλεία. Διαβάζει και γράφει saves (.sav, συμπιεσμένα και μη)
 > και τη βάση (Data/*.dat) με ονόματα πεδίων από το schema.json του Bosman Edition, και έχει τους κοινούς υπολογισμούς
