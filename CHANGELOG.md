@@ -1,5 +1,13 @@
 # Changelog — cm0102-core
 
+## 2.1.0
+- **`db/historyimport.ts`, new:** `previewHistory` and `importHistory` put winners, second and third places and awards of an xlsx or csv file into the history files. Without `start` the newest row of every competition stays and only earlier seasons are filled in; with `start` the history is cut at the last season before the game. The shift between real and stored years is found for every competition by comparing winners (Greece: 1981 for 1981-82). `readSeason` reads "1981-82". Award winners who are not in the database become name rows without a nation. Clubs without a nation that become the last holders get the nation of the competition: the game stops with "virtual_staff..cpp 195" when it takes one without a nation into a cup.
+- **`db/historytemplate.ts`, new:** `historyTemplate` writes the file to fill in, with a guide in English or Greek.
+- **`db/movedates.ts`, new:** `previewMoveDates` and `moveDates` move the years of competitions, awards, births, contracts and careers. 1900 in a person's record means "no date" and never moves.
+- `fixHistoryWinners` takes the year for the holders that it adds.
+- `dist/src/exe/core/check.js` and `hookfalse.json` were missing from dist. README names the two packages that the Excel part needs.
+- Tests: `test/db/history21.test.ts`.
+
 ## 2.0.0
 - **Fix, start years before 2001 (`exe/core/startyear.js`):** the fixed date 1 January 1997 in the shopping lists of the computer clubs moves with the start year (1980: 1976), at 0x43ce77 and 0x439bbc. Before, in a game that starts before 1997 the lists were never cleaned, coaches got into the places of the players and the game stopped with "transfer_manager..cpp 10691". `writeYear` still writes exactly what CM0102Patcher writes; the addition is `writeLongAgo`. `inspect` returns `longAgoRight`. From 2001 on nothing changes.
 

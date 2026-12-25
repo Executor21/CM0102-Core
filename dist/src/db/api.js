@@ -411,3 +411,6 @@ async function exportAnnotated(dir, kind, file, opt, outFile, onlyProblems = tru
 }
 __exportStar(require("./setup"), exports);
 __exportStar(require("./adapt"), exports);
+__exportStar(require("./historyimport"), exports);
+__exportStar(require("./historytemplate"), exports);
+__exportStar(require("./movedates"), exports);

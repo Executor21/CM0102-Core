@@ -20,7 +20,7 @@ export declare const LOAD_CHECKS_BEFORE_SAVE: string[];
 export declare function historyKeyProblems(db: Database): string[];
 export declare function historyMoreProblems(db: Database): string[];
 /** gives every competition that lacks a winner one history row (the same rule as Adapt's HISTORY step: the clubs of highest reputation of its division, nation or continent) */
-export declare function fixHistoryWinners(db: Database, which: "hist_key" | "hist_more"): {
+export declare function fixHistoryWinners(db: Database, which: "hist_key" | "hist_more", /** year of the new rows (Import History: before the start of the game) */ year?: number): {
     added: number;
 };
 export declare function euroCfgClubProblems(db: Database, cfg: Buffer | null): string[];
