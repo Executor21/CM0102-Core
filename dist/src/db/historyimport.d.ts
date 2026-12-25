@@ -14,7 +14,8 @@ export interface HistoryArgs {
 export interface HistoryLine {
     name: string;
     kind: Kind; /** years moved: stored = real + shift */
-    shift: number;
+    shift: number; /** how a year is stored, "1980-81 = 1980" */
+    stored: string;
     added: number;
     filled: number;
     corrected: number;
@@ -44,11 +45,17 @@ export interface HistoryPlan {
         year: number;
         instead: string;
     }[];
+    /** clubs without a nation (the game keeps old clubs so) that are the last winners or runners-up now: they get the nation of the competition */ woken: {
+        club: string;
+        nation: string;
+        competition: string;
+    }[];
     notes: string[];
 }
 interface FileRow {
     name: string;
-    year: number;
+    year: number; /** written as a season, "1981-82": year is the second one */
+    season: boolean;
     who: string[];
     points: number[];
     host: string; /** 1 confirmed, 0 not marked, -1 not confirmed or doubtful */
@@ -58,8 +65,14 @@ interface FileData {
     comps: FileRow[];
     awards: FileRow[];
     marked: boolean; /** rows of a list of known faults (competition|real year): only those are put right when the file has such a list */
-    faults: Set<string> | null;
+    faults: Set<string> | null; /** rows whose year cannot be read */
+    bad: string[];
 }
+/** "1980", or a season: "1981-82", "1981/82", "1981-1982", "81-82". Excel makes a date of "2001-02" when the cell is not text: that is read too */
+export declare function readSeason(t: string): {
+    year: number;
+    season: boolean;
+} | null;
 export declare function readHistoryFile(file: string): Promise<FileData>;
 export declare function openAtStart(name: string, nation: string): boolean;
 /** what Import History would do; nothing is written */

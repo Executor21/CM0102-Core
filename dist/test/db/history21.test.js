@@ -175,3 +175,44 @@ for (const v of ["v1", "v2"])
         strict_1.default.deepEqual([p.lines, p.missing, p.unknown, p.skipped], [[], [], [], []]);
     }
 });
+(0, node_test_1.test)("2.1: a season can be written whole, and a date that Excel made of it is read", () => {
+    const y = (t) => api.readSeason(t);
+    for (const [t, n] of [["1981-82", 1982], ["1981/82", 1982], ["1981-1982", 1982], ["81-82", 1982], ["1999-00", 2000], ["1999-2000", 2000], ["2001-02-01", 2002], ["2001–02", 2002]])
+        strict_1.default.deepEqual(y(t), { year: n, season: true }, t);
+    strict_1.default.deepEqual(y("1978"), { year: 1978, season: false });
+    for (const t of ["", "81", "1981-83", "1981-28", "2001-05-01", "Feb-01"])
+        strict_1.default.equal(y(t), null, t);
+});
+(0, node_test_1.test)("2.1: 1981-82 is stored as 1981 in Greece, 1982 in England, and a Super Cup as the year it was played", { skip }, async () => {
+    const d = copy(CLEAN), rows = [H], take = ["Greek Cup", "English FA Cup"];
+    for (const n of take)
+        for (const [y, w] of rowsOf(d, n))
+            if (w[0] && y > 1950) {
+                const last = n === "Greek Cup" ? y + 1 : y;
+                rows.push([n, "", `${last - 1}-${String(last % 100).padStart(2, "0")}`, w[0], w[1], ""]);
+            }
+    rows.push(["Greek Super Cup", "", "1989-90", "AEK Athens", "Panathinaikos", ""], ["Greek Cup", "", "1981-28", "AEK Athens", "", ""]);
+    const p = await api.previewHistory(d, await sheet(rows), { start: 1995 }), of = (n) => p.lines.find(l => l.name === n);
+    strict_1.default.equal(of("Greek Cup").stored, "1980-81 = 1980");
+    strict_1.default.equal(of("English FA Cup").stored, "1980-81 = 1981");
+    strict_1.default.match(of("Greek Super Cup").after, /^1989: AEK/);
+    strict_1.default.ok(p.notes.some(n => /1 rows were left out.*1981-28/.test(n)));
+});
+(0, node_test_1.test)("2.1: a last winner without a nation gets it back with a cut (Kastoria), and nothing else of the clubs changes", { skip }, async () => {
+    const d = copy(CLEAN), was = rowsOf(d, "Greek Cup"), k = new database_1.Database(d).clubNames.indexOf("Kastoria"), raw = fs.readFileSync(path.join(d, "club.dat")), at = k * S.CLUB_SIZE + S.C_NATION;
+    strict_1.default.ok(raw.readInt32LE(at) < 0);
+    const f = await sheet([H, ...[...was].filter(([y]) => y !== 1979).map(([y, w]) => ["Greek Cup", "", `${y}-${String((y + 1) % 100).padStart(2, "0")}`, w[0], w[1], ""])]);
+    const same = await api.importHistory(d, f);
+    strict_1.default.equal(same.plan.woken.length, 0);
+    await api.importHistory(d, f, { start: 1980 });
+    const db = new database_1.Database(d), now = fs.readFileSync(path.join(d, "club.dat"));
+    strict_1.default.equal(db.nations[now.readInt32LE(at)], "Greece");
+    for (let c = 0; c < db.nDom; c++) {
+        const o = c * S.CLUB_SIZE, a = Buffer.from(raw.subarray(o, o + S.CLUB_SIZE)), b = Buffer.from(now.subarray(o, o + S.CLUB_SIZE));
+        if (a.readInt32LE(S.C_NATION) < 0) {
+            a.writeInt32LE(0, S.C_NATION);
+            b.writeInt32LE(0, S.C_NATION);
+        }
+        strict_1.default.ok(a.equals(b), db.clubNames[c]);
+    }
+});
