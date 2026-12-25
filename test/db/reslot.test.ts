@@ -87,3 +87,30 @@ test("1.8: West Germany and the Soviet Union play in the leagues of Germany and 
   }
   fs.rmSync(out, { recursive: true, force: true });
 });
+
+// Nations of the time without a league in the clean exe take the place of nations that are not needed.
+test("1.9: Yugoslavia, Czechoslovakia, Hungary, East Germany and Bulgaria take the places of Croatia, South Korea, Japan, Finland and Northern Ireland", { skip: !RETRO || !CLEAN || !process.env.CM_CLEAN_EXE }, () => {
+  const plan = adaptPlan(RETRO!, CLEAN, undefined, true);
+  assert.deepEqual(plan.places.map(p => `${p.nation}>${p.slot}`), ["Yugoslavia>Croatia", "Czechoslovakia>South Korea", "Hungary>Japan", "East Germany>Finland", "Bulgaria>Northern Ireland"]);
+  const choices: Record<string, boolean> = {}; for (const it of plan.items) choices[it.id] = it.on;
+  const tops: [string, string, number][] = [["Yugoslavia", "Yugoslav First Division", 16], ["Czechoslovakia", "Czechoslovak First League", 10], ["Hungary", "Hungarian Nemzeti Bajnokság I", 16], ["East Germany", "German DDR-Oberliga", 12], ["Bulgaria", "Bulgarian A Group", 10]];
+  for (const keepNames of [false, true]) {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "places-")), dir = path.join(out, "o");
+    adaptApply(RETRO!, dir, choices, { gameData: CLEAN, full: true, text: false, playOld: true, keepNames, exe: process.env.CM_CLEAN_EXE, places: plan.places.map(p => p.nation) });
+    const rd = (d: string, f: string) => fs.readFileSync(path.join(d, f)), D = path.join(dir, "Data"), club = rd(D, "club.dat"), comp = rd(D, "club_comp.dat"), nation = rd(D, "nation.dat"), src = rd(RETRO!, "club.dat"), srcComp = rd(RETRO!, "club_comp.dat");
+    const text = (b: Buffer, o: number) => { const s = b.toString("latin1", o, o + 51); return s.slice(0, (s + "\0").indexOf("\0")); };
+    const exe = fs.readFileSync(path.join(dir, path.basename(process.env.CM_CLEAN_EXE!)));
+    for (const [n, league, size] of tops) {
+      let have = 0;
+      for (let o = 0; o + 581 <= club.length; o += 581) {
+        const d = club.readInt32LE(o + 87); if (d < 0 || text(comp, d * 107 + 4) !== league) continue;
+        have++; assert.equal(text(nation, club.readInt32LE(o + 83) * 290 + 4), n);
+        assert.match(text(srcComp, src.readInt32LE(o + 87) * 107 + 4), /First Division$|First League$|Bajnokság I$|Oberliga$|A Group$/, text(club, o + 4));   // a first division club of the original
+      }
+      assert.equal(have, size, league);
+      assert.ok(exe.includes(Buffer.from(league + "\0", "latin1")), `${league} in the exe`);
+      const names = []; for (let o = 0; o + 107 <= comp.length; o += 107) names.push(text(comp, o + 4)); assert.equal(names.filter(x => x === league).length, 1);
+    }
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+});

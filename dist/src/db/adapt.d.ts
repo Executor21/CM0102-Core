@@ -1,4 +1,5 @@
 import type { KeyKind } from "./rules";
+import { PlaceChoice } from "./places";
 /** Old databases (65-66 to 84-85) have the nation of the time in a row of its own (West Germany, the Soviet Union: all the clubs and players) and a switched off,
  *  empty row with the modern name. [the name the exe plays, the nation of the time] */
 export declare const OLD_NATIONS: [string, string][];
@@ -71,6 +72,8 @@ export interface AdaptPlan {
     /** the old nations that this database can play in the place of the modern one, and whether this plan does it */
     oldNations: OldNation[];
     playOld: boolean;
+    /** old databases: nations that the CM0102 exe does not play and that can take the place of one with hardly any squads (needs an exe) */
+    places: PlaceChoice[];
     /** the database's own exe, when one was found next to it and its names are read: file, how many names it changed, how many rows were matched with it */
     dbExe?: {
         file: string;
@@ -131,6 +134,7 @@ export declare function adaptApply(dir: string, outDir: string, choices: Record<
     hideLeagues?: boolean; /** with an exe: a league the exe needs that cannot be filled is switched off (the Big On-Off Switch place of that league) instead of getting empty clubs */
     offShort?: boolean; /** with an exe: the nations, competitions and awards keep the database's own names; the exe is changed to look for them */
     keepNames?: boolean; /** old databases: West Germany and the Soviet Union play in the leagues of Germany and Russia. With an exe they keep their names (the exe looks for them), without one they are called Germany and Russia */
-    playOld?: boolean; /** old databases: deal the clubs into the league places of the clean exe by nation (default on) */
+    playOld?: boolean; /** with an exe: nations of plan.places that take their place */
+    places?: string[]; /** old databases: deal the clubs into the league places of the clean exe by nation (default on) */
     reslot?: boolean;
 }): AdaptResult;

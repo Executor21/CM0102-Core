@@ -22,6 +22,7 @@ import { ONOFF } from "./onoff";
 import { findDbExe, readExeNames, slotId } from "./exenames";
 import { filterEuroCfg, euroNations } from "./eurocfg";
 import { reslot } from "./reslot";
+import { findPlaces, givePlaces, isGivenName, isPlaceName, PlaceChoice } from "./places";
 import * as S from "./schema";
 // @ts-ignore (plain JavaScript module: CM Start Year's "Database names" code)
 import * as dbn from "../exe/core/dbnames";
@@ -89,6 +90,8 @@ export interface AdaptPlan {
   retro: boolean;
   /** the old nations that this database can play in the place of the modern one, and whether this plan does it */
   oldNations: OldNation[]; playOld: boolean;
+  /** old databases: nations that the CM0102 exe does not play and that can take the place of one with hardly any squads (needs an exe) */
+  places: PlaceChoice[];
   /** the database's own exe, when one was found next to it and its names are read: file, how many names it changed, how many rows were matched with it */
   dbExe?: { file: string; changed: number; matched: number; checked: number };
 }
@@ -187,7 +190,7 @@ export function adaptPlan(dir: string, gameData?: string, dbExe?: string, playOl
   if (ix.readInt32LE(0) > 0) blockers.push("index.dat has reserve national competitions (header field above 0): this database cannot get new competitions");
   const nationB = rd(dir, "nation.dat"), compB = rd(dir, "club_comp.dat"), ncompB = rd(dir, "nation_comp.dat"), awardB = rd(dir, "staff_comp.dat");
   const colourB = rd(dir, "colour.dat"), contB = rd(dir, "continent.dat", true), clubB = countedClubs(idx, rd(dir, "club.dat"));
-  const refNat = refNations(gameData), oldNations = findOldNations(nationB, clubB);
+  const refNat = refNations(gameData), oldNations = findOldNations(nationB, clubB), places0 = findPlaces(nationB, clubB);
   playOld = playOld && oldNations.length > 0;
   if (playOld) exchangeOldNations(nationB, oldNations, refNat);
   const have: Record<KeyKind, string[]> = {
@@ -517,12 +520,12 @@ export function adaptPlan(dir: string, gameData?: string, dbExe?: string, playOl
     const alts = it.alts.map(low);
     for (const [label, rx] of GLOBAL_KEYS) if (alts.some(a => rx.test(a)) && ONOFF.some(x => x[1] === label) && !globals.some(g => g.label === label)) globals.push({ label, name: it.name });
   }
-  return { dir, leagues, globals, items, keys, missing: items.length, unresolved, text, blockers, counts, retro, oldNations, playOld, ...(dbExeInfo ? { dbExe: dbExeInfo } : {}) };
+  return { dir, leagues, globals, items, keys, missing: items.length, unresolved, text, blockers, counts, retro, oldNations, playOld, places: retro && gameData ? places0 : [], ...(dbExeInfo ? { dbExe: dbExeInfo } : {}) };
 }
 
 // ---- the result ---------------------------------------------------------------------------------------------------------------
 /** choices: item id -> true/false (rename / filler on or off); an item that is turned off becomes a new empty row (rename) or is left alone (filler) */
-export function adaptApply(dir: string, outDir: string, choices: Record<string, boolean>, opts: { gameData?: string; /** the exe of the database whose names are read ("" = none, undefined = the one next to the folder) */ dbExe?: string; full?: boolean; text?: boolean; moveClubs?: boolean; exe?: string; leaguesOff?: string[]; compsOff?: string[]; hideLeagues?: boolean; /** with an exe: a league the exe needs that cannot be filled is switched off (the Big On-Off Switch place of that league) instead of getting empty clubs */ offShort?: boolean; /** with an exe: the nations, competitions and awards keep the database's own names; the exe is changed to look for them */ keepNames?: boolean; /** old databases: West Germany and the Soviet Union play in the leagues of Germany and Russia. With an exe they keep their names (the exe looks for them), without one they are called Germany and Russia */ playOld?: boolean; /** old databases: deal the clubs into the league places of the clean exe by nation (default on) */ reslot?: boolean } = {}): AdaptResult {
+export function adaptApply(dir: string, outDir: string, choices: Record<string, boolean>, opts: { gameData?: string; /** the exe of the database whose names are read ("" = none, undefined = the one next to the folder) */ dbExe?: string; full?: boolean; text?: boolean; moveClubs?: boolean; exe?: string; leaguesOff?: string[]; compsOff?: string[]; hideLeagues?: boolean; /** with an exe: a league the exe needs that cannot be filled is switched off (the Big On-Off Switch place of that league) instead of getting empty clubs */ offShort?: boolean; /** with an exe: the nations, competitions and awards keep the database's own names; the exe is changed to look for them */ keepNames?: boolean; /** old databases: West Germany and the Soviet Union play in the leagues of Germany and Russia. With an exe they keep their names (the exe looks for them), without one they are called Germany and Russia */ playOld?: boolean; /** with an exe: nations of plan.places that take their place */ places?: string[]; /** old databases: deal the clubs into the league places of the clean exe by nation (default on) */ reslot?: boolean } = {}): AdaptResult {
   if (path.resolve(outDir) === path.resolve(dir)) throw new CMError("the result goes to another folder: the database itself is never changed here");
   if (fs.existsSync(outDir) && fs.readdirSync(outDir).length) throw new CMError(`${outDir} is not empty: choose a new or empty folder`);
   const plan = adaptPlan(dir, opts.gameData, opts.dbExe, opts.playOld);
@@ -546,12 +549,13 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
   const awardRows = () => { const out: Buffer[] = []; for (let i = 0; i < A0; i++) out.push(F["staff_comp.dat"].subarray(i * AWARD, (i + 1) * AWARD)); return out; };
   const cRows = compRows(), aRows = awardRows();
   let renamed = 0, fillers = 0, moved = 0;
-  const leaguesOff = opts.leaguesOff ?? [];
+  const places = opts.exe && opts.gameData ? plan.places.filter(x => (opts.places ?? []).some(n => low(n) === low(x.nation))) : [], placeSlots = places.map(x => x.slot), isSlot = (n: string) => placeSlots.some(x => low(x) === low(n));
+  const leaguesOff = (opts.leaguesOff ?? []).filter(n => !isSlot(n));   // these leagues are played, by another nation
   const newNations: AdaptItem[] = [], newClubs: AdaptItem[] = [];
   const newMeta: { id: number; nat: number; name: string }[] = [];
   // renames that keep-names mode puts back at the end (the exe then looks for the database's own names)
   const keepList: { file: string; off: number; len: number; orig: Buffer; kind: string; clean: string; db: string; done?: boolean }[] = [];
-  const keepTrack = (file: string, off: number, len: number, kind: string, clean: string, db: string) => { if (opts.keepNames && opts.exe) keepList.push({ file, off, len, orig: Buffer.from(F[file].subarray(off, off + len)), kind, clean, db }); };
+  const keepTrack = (file: string, off: number, len: number, kind: string, clean: string, db: string) => { if (opts.keepNames && opts.exe && !(kind !== "nation" && (isPlaceName(placeSlots, clean) || isGivenName(placeSlots, db)))) keepList.push({ file, off, len, orig: Buffer.from(F[file].subarray(off, off + len)), kind, clean, db }); };
   for (const it of plan.items) {
     const wantRename = it.action === "rename" && choices[it.id] !== false, wantFiller = it.action === "filler" && choices[it.id] !== false;
     if (wantRename && it.target && it.kind === "club") {
@@ -731,7 +735,7 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
       return 0;
     };
     const cb = F["club.dat"], cc = F["club_comp.dat"];
-    const offSet = new Set((opts.exe ? leaguesOff : []).map(low));
+    const offSet = new Set([...(opts.exe ? leaguesOff : []), ...placeSlots].map(low));
     for (const nat of new Set(newMeta.map(x => x.nat).filter(n => n >= 0))) {
       if (offSet.has(low(nationName[nat]))) continue;                                    // its leagues are switched off in the exe: no need to fill them
       const tiers = newMeta.filter(x => x.nat === nat && rankOf(x.name) > 0).sort((a, b) => rankOf(a.name) - rankOf(b.name));
@@ -780,7 +784,7 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
   }
   // old databases: the clubs go into the league places of the clean exe by nation (reslot.ts); the maker's league slots are not the exe's
   if (plan.retro && opts.reslot !== false && opts.gameData) {
-    const offN2 = new Set((opts.exe ? leaguesOff : []).map(low)), pl = new Map(plan.leagues.map(l => [low(l.nation), l]));
+    const offN2 = new Set([...(opts.exe ? leaguesOff : []), ...placeSlots].map(low)), pl = new Map(plan.leagues.map(l => [low(l.nation), l]));
     const r = reslot({ F, gameData: opts.gameData, report, changed, nationName, addNewClubs, dir, skip: new Set(["brazil", "usa", "united states"]),
       playable: n => { const l = pl.get(low(n)); return !!l && (l.playable || l.reason === "nosquads") && !offN2.has(low(n)); } });
     report.push(`RESLOT done: ${r.nations} nations, ${r.assigned} clubs placed, ${r.fillers} new clubs, ${r.cleared} clubs left slots of other nations`);
@@ -788,7 +792,7 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
   // Divisions that have fewer clubs than the exe's league needs ("French National: 18 clubs, the game needs 20": the exe stops with
   // comp_util..cpp 241 or the like): a free club of the nation that plays in no competition and has no people comes in, else a new empty club
   {
-    const cc = F["club_comp.dat"], okN = new Set(plan.leagues.filter(l => l.playable || l.reason === "nosquads").map(l => low(l.nation))), offN = new Set((opts.exe ? leaguesOff : []).map(low)), swN = new Set(plan.leagues.map(l => low(l.nation)));
+    const cc = F["club_comp.dat"], okN = new Set(plan.leagues.filter(l => l.playable || l.reason === "nosquads").map(l => low(l.nation))), offN = new Set([...(opts.exe ? leaguesOff : []), ...placeSlots].map(low)), swN = new Set(plan.leagues.map(l => low(l.nation)));
     const isEmpty = (cb: Buffer, row: number) => { const o = row * CLUB; for (const [off, c] of [[155, 6], [215, 50], [415, 5], [435, 7], [463, 3], [480, 20]] as [number, number][]) for (let j = 0; j < c; j++) if (cb.readInt32LE(o + off + 4 * j) >= 0) return false; return true; };
     const wantNew: { name: string; nation: string; div: number }[] = [];
     // the CM0102 database says how many clubs each of its leagues has: a playable nation's league with fewer is filled up to that
@@ -1053,6 +1057,7 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
   // the exe: leagues of the nations that are not played in this database are switched off
   let exeRes: AdaptResult["exe"];
   let exeOut: Buffer | null = null;
+  const want: Record<number, string> = {}; let beforeNames: Buffer | null = null;   // the names the exe looks for (by slot), and the exe without them
   if (opts.exe && fs.existsSync(opts.exe)) {
     for (const l of plan.leagues) report.push(`NATION ${l.nation}: ${leaguesOff.map(low).includes(low(l.nation)) ? "SWITCHED OFF" : "kept"} - ${l.reason === "ok" ? `${l.clubs} clubs in its leagues (needs 8 or more)` : l.reason === "none" ? "no club in any league of the nation in this database (the exe's leagues cannot be filled with real clubs)" : l.reason === "nosquads" ? `${l.clubs} clubs in its leagues but only ${l.withPeople} with a squad of 11 or more people (needs 12): the game this database comes from did not play the nation` : `only ${l.clubs} clubs in its leagues (needs 8 or more)`}`);
     const off = new Set(leaguesOff.map(low)), hideSet = new Set(off), offLabels = new Set([...(opts.compsOff ?? []), ...shortOffLabels]); let buf = Buffer.from(fs.readFileSync(opts.exe)); const list0 = new Set<number>(); let keepDone = false;
@@ -1117,7 +1122,7 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
       }
       // keep-names mode: the exe looks for the names of the database (no nation, competition or award of the database is renamed)
       if ((opts.keepNames && keepList.length) || played.length) {
-        const slots = (NAMES as any).slots as [string, string[]][], want: Record<number, string> = {}; let k = 0;
+        const slots = (NAMES as any).slots as [string, string[]][]; let k = 0;
         for (const r of keepList) {
           const tbl = r.kind === "comp" ? "comp" : r.kind;
           const i = slots.findIndex(([t, list]) => t === tbl && list.some(x => low(x) === low(r.clean)));
@@ -1130,13 +1135,14 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
           report.push(`EXE: the exe looks for the nation "${x.main}" under the name "${x.old}" and for "${x.old}" under "${x.main}"`);
         }
         if (k) {
+          beforeNames = Buffer.from(buf);
           const res = (dbn as any).writeNames(buf, want, NAMES);
           const nb2 = Buffer.from(res.bytes); buf.length === nb2.length ? nb2.copy(buf) : (buf = nb2);
           keepDone = true; report.push(`EXE: ${k} names (nations, competitions, awards) now point at the names of the database (${res.places} places); their rows keep the database's own names`);
         }
       }
       exeRes = { file: path.basename(opts.exe), off: n + hidden, already, skipped, note: n || hidden || keepDone ? "" : "nothing to switch off" };
-      if (n || hidden || keepDone) { exeOut = buf; report.push(`EXE ${path.basename(opts.exe)}: ${n} competitions switched off (${[...off, ...offLabels].join(", ")}); ${already} were already off, ${skipped} not found`); }
+      if (n || hidden || keepDone || places.length) { exeOut = buf; beforeNames ??= buf; report.push(`EXE ${path.basename(opts.exe)}: ${n} competitions switched off (${[...off, ...offLabels].join(", ")}); ${already} were already off, ${skipped} not found`); }
     }
   }
   // keep-names mode: the rows go back to the database's own names (only those the exe now looks for)
@@ -1166,6 +1172,23 @@ export function adaptApply(dir: string, outDir: string, choices: Record<string, 
       report.push(`EURO.CFG: ${r.kept} nation headers kept, ${r.dropped.length} left out (the game loops forever at the start on a header it cannot find)`);
       if (!written.some(w => w.file === "euro.cfg")) written.push({ file: "euro.cfg", bytes: fs.statSync(path.join(dataDir, "euro.cfg")).size });
     }
+  }
+  if (places.length && (!exeOut || !beforeNames)) report.push(`PLACES: ${places.map(x => x.nation).join(", ")} not given a place, because no exe was made`);
+  if (places.length && exeOut && beforeNames) {
+    // the swap reads and writes a whole database: files that this result leaves out are there only meanwhile
+    const lent: string[] = []; for (const f of fs.readdirSync(dir)) if (/\.dat$/i.test(f) && !fs.existsSync(path.join(dataDir, f))) { fs.copyFileSync(path.join(dir, f), path.join(dataDir, f)); lent.push(f); }
+    const slots = (NAMES as any).slots as [string, string[]][], given = Object.entries(want).map(([i, to]) => ({ kind: slots[+i][0], from: slots[+i][1][0], to }));
+    const g = givePlaces(dataDir, dir, rd(opts.gameData!, "club_comp.dat"), places, given, report), names: Record<number, string> = {};
+    for (const x of g.renames) { const i = slots.findIndex(([t, l]) => t === x.kind && l.some(n => low(n) === low(x.from))); if (i < 0) throw new CMError(`the exe does not look for "${x.from}"`); if (!slots[i][1].some(n => low(n) === low(x.to))) names[i] = x.to; }
+    const b = Buffer.from((dbn as any).writeNames(beforeNames, names, NAMES).bytes);
+    for (const p of g.patches) {
+      for (const x of p.bytes) { const was = Buffer.from(x.old, "hex"), now = Buffer.from(x.new, "hex"); if (!b.subarray(x.at, x.at + was.length).equals(was)) throw new CMError(`${p.note}: the exe does not hold the expected bytes at 0x${x.at.toString(16)}. Choose the original cm0102.exe 3.9.68`); now.copy(b, x.at); }
+      report.push(`EXE: ${p.note}`);
+    }
+    exeOut = b; exeRes!.note = "";
+    fs.rmSync(path.join(dataDir, "cm0102db_backup"), { recursive: true, force: true });
+    for (const f of lent) { const p = path.join(dataDir, f); if (fs.readFileSync(p).equals(fs.readFileSync(path.join(dir, f)))) fs.unlinkSync(p); else written.push({ file: f, bytes: fs.statSync(p).size }); }
+    for (const w of written) { const p = path.join(dataDir, w.file); if (fs.existsSync(p)) w.bytes = fs.statSync(p).size; }
   }
   if (exeOut && exeRes) { fs.writeFileSync(path.join(outDir, exeRes.file), exeOut); written.push({ file: exeRes.file, bytes: exeOut.length }); }
   fs.writeFileSync(path.join(outDir, "adapt report.txt"), report.join("\n") + "\n");

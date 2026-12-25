@@ -1,5 +1,10 @@
 # Changelog — cm0102-core
 
+## 1.9.0
+- **`db/places.ts`, new, and the option `places` of `adaptApply`:** nations of old databases that have clubs with players but no league in the clean exe take the place of nations that are not needed: Yugoslavia (Croatia), Czechoslovakia (South Korea), Hungary (Japan), East Germany (Finland), Bulgaria (Northern Ireland). `adaptPlan` returns `places` with the squads of both nations. Only with an exe. The divisions are filled in the order of the original database, the competitions of the nation keep their row and history, and names, awards and the nations asked for in the league and cup code follow. Works with `keepNames`, `hideLeagues` and changed files only. Without the option the result is the same as in 1.8.
+- **`db/swap.ts` + `db/swapdata.json`:** the nation swap of CM Database Builder is in the core now, with an entry for Adapt (`NationSwapArgs.adapt`). The Builder still uses its own copy.
+- Tests: `test/db/reslot.test.ts`.
+
 ## 1.8.0
 - **Adapt, option `playOld` (`db/adapt.ts`, replaces `keepAlias`):** in CM 65-66, 70-71, 77-78 and 84-85 the rows "West Germany" and "Soviet Union" hold the clubs, and "Germany" and "Russia" are empty. The two rows exchange their texts while Adapt works, so the leagues and cups of Germany and Russia get the clubs of the old nations. At the end the database has its own names again and the two nation keys of the exe look for the other name (without an exe the nations are called Germany and Russia). `adaptPlan` returns `oldNations`; `findOldNations` finds them (at least 12 squads, none in the present nation). Off by default: the result without it is the same as in 1.7.
 - **`db/reslot.ts`:** the clubs that are left over go to the nation's own lower division also when the database gives it another name ("Soviet Lower Division").
