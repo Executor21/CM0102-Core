@@ -22,6 +22,10 @@ export function undoYear(buf: any): {
     undone: number;
 };
 export function writeYear(buf: any, year: any, rec: any): void;
+export function writeLongAgo(buf: any, year: any, rec: any): void;
+export function longAgo(buf: any): number[];
+export function longAgoRight(buf: any): boolean;
+export const LONG_AGO: number[];
 export function writeTitles(buf: any, year: any, w?: {
     put(o: any, bytes: any): void;
     u8(o: any, v: any): void;
@@ -40,6 +44,7 @@ export function inspect(buf: any): {
     year?: undefined;
     dateShift?: undefined;
     keepHistory?: undefined;
+    longAgoRight?: undefined;
     titles?: undefined;
     size?: undefined;
 } | {
@@ -47,6 +52,7 @@ export function inspect(buf: any): {
     year: number;
     dateShift: any;
     keepHistory: any;
+    longAgoRight: boolean;
     titles: {
         short: string;
         long: string;

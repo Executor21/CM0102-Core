@@ -1,5 +1,8 @@
 # Changelog — cm0102-core
 
+## 2.0.0
+- **Fix, start years before 2001 (`exe/core/startyear.js`):** the fixed date 1 January 1997 in the shopping lists of the computer clubs moves with the start year (1980: 1976), at 0x43ce77 and 0x439bbc. Before, in a game that starts before 1997 the lists were never cleaned, coaches got into the places of the players and the game stopped with "transfer_manager..cpp 10691". `writeYear` still writes exactly what CM0102Patcher writes; the addition is `writeLongAgo`. `inspect` returns `longAgoRight`. From 2001 on nothing changes.
+
 ## 1.9.0
 - **`db/places.ts`, new, and the option `places` of `adaptApply`:** nations of old databases that have clubs with players but no league in the clean exe take the place of nations that are not needed: Yugoslavia (Croatia), Czechoslovakia (South Korea), Hungary (Japan), East Germany (Finland), Bulgaria (Northern Ireland). `adaptPlan` returns `places` with the squads of both nations. Only with an exe. The divisions are filled in the order of the original database, the competitions of the nation keep their row and history, and names, awards and the nations asked for in the league and cup code follow. Works with `keepNames`, `hideLeagues` and changed files only. Without the option the result is the same as in 1.8.
 - **`db/swap.ts` + `db/swapdata.json`:** the nation swap of CM Database Builder is in the core now, with an entry for Adapt (`NationSwapArgs.adapt`). The Builder still uses its own copy.

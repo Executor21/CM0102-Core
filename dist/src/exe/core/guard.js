@@ -26,6 +26,7 @@ function owned(buf) {
     if (year !== sy.BASE_YEAR && year >= sy.MIN_YEAR && year <= sy.MAX_YEAR) {
         const rec = new Map();
         sy.writeYear(Uint8Array.from(buf), year, rec);
+        sy.writeLongAgo(Uint8Array.from(buf), year, rec);
         for (const [o, v] of rec)
             add(o, v);
     }
