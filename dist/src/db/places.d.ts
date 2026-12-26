@@ -1,4 +1,9 @@
 import { SwapPatch } from "./swap";
+/** the place that suits an old nation, and the names of its competitions there (Old Nations of CM Database Builder) */
+export declare function placeFor(nation: string): {
+    slot: string;
+    names: Record<string, string>;
+} | null;
 export interface PlaceChoice {
     nation: string; /** whose place it takes */
     slot: string; /** clubs with 11 or more people */

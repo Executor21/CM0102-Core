@@ -209,10 +209,13 @@ for (const v of ["v1", "v2"])
     strict_1.default.equal(db.nations[now.readInt32LE(at)], "Greece");
     for (let c = 0; c < db.nDom; c++) {
         const o = c * S.CLUB_SIZE, a = Buffer.from(raw.subarray(o, o + S.CLUB_SIZE)), b = Buffer.from(now.subarray(o, o + S.CLUB_SIZE));
-        if (a.readInt32LE(S.C_NATION) < 0) {
-            a.writeInt32LE(0, S.C_NATION);
-            b.writeInt32LE(0, S.C_NATION);
-        }
+        if (a.readInt32LE(S.C_NATION) < 0)
+            for (const x of [a, b]) {
+                x.writeInt32LE(0, S.C_NATION);
+                x.writeInt16LE(0, S.C_REP);
+                for (const k of [S.C_DIV, S.C_LASTDIV, S.C_RESDIV])
+                    x.writeInt32LE(-2, k);
+            }
         strict_1.default.ok(a.equals(b), db.clubNames[c]);
     }
 });

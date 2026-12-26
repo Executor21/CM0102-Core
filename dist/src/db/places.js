@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.placeFor = placeFor;
 exports.findPlaces = findPlaces;
 exports.isPlaceName = isPlaceName;
 exports.isGivenName = isGivenName;
@@ -60,6 +61,8 @@ const PLACES = [
     { slot: "Northern Ireland", nation: "Bulgaria", tiers: [/ a group$/i, / b group\b/i],
         names: { "Northern Irish League Premier Division": "Bulgarian A Group", "Northern Irish League First Division": "Bulgarian B Group", "Northern Irish League Lower Division": "Bulgarian Lower Division", "Northern Irish Cup": "Bulgarian Cup", "Northern Irish Charity Shield": "Bulgarian Super Cup" } },
 ];
+/** the place that suits an old nation, and the names of its competitions there (Old Nations of CM Database Builder) */
+function placeFor(nation) { const p = PLACES.find(x => low(x.nation) === low(nation)); return p ? { slot: p.slot, names: { ...p.names } } : null; }
 const people = (b, o) => { let n = 0; for (let j = 0; j < 50; j++)
     if (b.readInt32LE(o + 215 + 4 * j) >= 0)
         n++; return n; };

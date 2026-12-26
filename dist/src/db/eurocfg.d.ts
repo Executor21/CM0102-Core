@@ -1,6 +1,7 @@
 export interface EuroNation {
     name: string;
-    clubs: number;
+    clubs: number; /** the name as it is written: strstr looks at capitals, so "*Czechoslovakia" does not hold "Slovakia" */
+    written?: string;
 }
 export interface EuroCfgResult {
     text: string;

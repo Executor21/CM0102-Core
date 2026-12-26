@@ -16,6 +16,7 @@ export interface NationSwapArgs {
     /** the nation that has the place now (name in the database) */ slot: string;
     /** the nation that takes it (name in the database); when it has a place too, the two change places */ nation: string;
     /** other names for the competitions and awards: name the original exe looks for -> name in the database */ names?: Record<string, string>;
+    /** the clubs of the new nation, best first (Old Nations: clubs of several nations came together); the others follow by division and reputation */ order?: number[];
     /** set by Adapt To CM0102 (places.ts), which has just made the database */ adapt?: SwapFromAdapt;
 }
 /** Adapt To CM0102 knows more than the database: the source it was made from, and the changes that its exe gets */
@@ -98,6 +99,20 @@ export declare function previewNationSwap(dir: string, a: NationSwapArgs): Natio
 export declare function swapNations(dir: string, a: NationSwapArgs): NationSwapResult;
 /** reads the database again and looks for everything the league code needs; returns what is wrong */
 export declare function checkSwap(dir: string, p: NationSwapPreview, adapt?: SwapFromAdapt): string[];
+/** whose place a nation has: the nation of the original game, "" = it has no league that the program knows */
+export declare function placeOfNation(dir: string, nation: string): string;
+/** All clubs of a nation, best first, when `joined` have just come to it. The others keep the order of their divisions; a new one goes in front of the first
+ *  club that is weaker than it and has only weaker ones behind it. */
+export declare function orderWith(dir: string, nation: string, joined: number[]): number[];
+/** Deals the clubs of a nation into the divisions of its league again, with the sizes that the league code needs. Competitions, awards and the exe stay as they are. */
+export declare function redealLeague(dir: string, nation: string, order: number[]): {
+    divisions: {
+        name: string;
+        clubs: string[];
+    }[];
+    without: number;
+    backup: string;
+};
 /** which clubs would change places between two divisions of a nation */
 export declare function previewLeagueSwap(dir: string, a: string, b: string): LeagueSwapPreview;
 /** the clubs of two divisions of a nation change places; the divisions keep their sizes, so the exe does not change */

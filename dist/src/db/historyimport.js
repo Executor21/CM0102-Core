@@ -55,6 +55,7 @@ const binary_1 = require("./binary");
 const database_1 = require("./database");
 const text_1 = require("./text");
 const tableio_1 = require("./tableio");
+const oldclubs_1 = require("./oldclubs");
 const loadchecks_1 = require("./loadchecks");
 const S = __importStar(require("./schema"));
 const CH = 26, SH = 58, SC = 101, NATION = S.NATION_SIZE, COMP = S.COMP_SIZE;
@@ -597,8 +598,7 @@ function build(dir, data, a) {
                 const n = [...(home.get(w) ?? [])].sort((x, y) => y[1] - x[1])[0]?.[0];
                 if (n === undefined)
                     continue;
-                db.cbuf.writeInt32LE(n, w * S.CLUB_SIZE + S.C_NATION);
-                db.dirty.add("club.dat");
+                (0, oldclubs_1.wakeClub)(db, w, n);
                 plan.woken.push({ club: db.clubNames[w], nation: db.nations[n], competition: db.compName(c) });
             }
         }

@@ -1,5 +1,13 @@
 # Changelog — cm0102-core
 
+## 2.2.0
+- **`db/oldnations.ts`, new:** `oldNationChoices` says which old nations a database can bring back, `writeOldNation` does it: change of names with the switched-off row, titles of the national teams by year, clubs, people, cities, officials and competitions of the nations of today, names of competitions and awards, counters, euro.cfg. `takeCompetitions` moves the competitions of a nation after its place has changed hands. East Germany is made from the German clubs of its cities.
+- **`db/europlaces.ts`, new:** the exe hands out the places in the European cups by the rank of 51 nations. `europeanPlaces` counts what each round gets, `euroPlacesPatch` gives the numbers of the exe that a database with fewer nations needs. A short round stops the new game with "comp_stats..cpp 1664".
+- **`db/oldclubs.ts`, new:** `clubsWithoutNation` lists the clubs without a nation with the nation that fits, `wakeClubs` gives it to them. Import History uses the same code, so the counter of the nation and the reputation of the club follow there too.
+- `db/swap.ts`: option `order` (which clubs go to which division), `placeOfNation`, `orderWith`, `redealLeague` (deals the divisions of a nation again without a swap). `db/places.ts`: `placeFor`. `db/database.ts`: `copyNationNames`.
+- `db/eurocfg.ts`: "Slovakia" is found inside "Czechoslovakia" only when the capitals fit, as the game does.
+- Tests: `test/db/oldnations22.test.ts`.
+
 ## 2.1.0
 - **`db/historyimport.ts`, new:** `previewHistory` and `importHistory` put winners, second and third places and awards of an xlsx or csv file into the history files. Without `start` the newest row of every competition stays and only earlier seasons are filled in; with `start` the history is cut at the last season before the game. The shift between real and stored years is found for every competition by comparing winners (Greece: 1981 for 1981-82). `readSeason` reads "1981-82". Award winners who are not in the database become name rows without a nation. Clubs without a nation that become the last holders get the nation of the competition: the game stops with "virtual_staff..cpp 195" when it takes one without a nation into a cup.
 - **`db/historytemplate.ts`, new:** `historyTemplate` writes the file to fill in, with a guide in English or Greek.

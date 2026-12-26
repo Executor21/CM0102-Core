@@ -414,3 +414,6 @@ __exportStar(require("./adapt"), exports);
 __exportStar(require("./historyimport"), exports);
 __exportStar(require("./historytemplate"), exports);
 __exportStar(require("./movedates"), exports);
+__exportStar(require("./oldnations"), exports);
+__exportStar(require("./oldclubs"), exports);
+__exportStar(require("./europlaces"), exports);

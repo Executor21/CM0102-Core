@@ -92,5 +92,5 @@ test("2.1: a last winner without a nation gets it back with a cut (Kastoria), an
   const f = await sheet([H, ...[...was].filter(([y]) => y !== 1979).map(([y, w]) => ["Greek Cup", "", `${y}-${String((y + 1) % 100).padStart(2, "0")}`, w[0], w[1], ""])]);
   const same = await api.importHistory(d, f); assert.equal(same.plan.woken.length, 0);
   await api.importHistory(d, f, { start: 1980 }); const db = new Database(d), now = fs.readFileSync(path.join(d, "club.dat")); assert.equal(db.nations[now.readInt32LE(at)], "Greece");
-  for (let c = 0; c < db.nDom; c++) { const o = c * S.CLUB_SIZE, a = Buffer.from(raw.subarray(o, o + S.CLUB_SIZE)), b = Buffer.from(now.subarray(o, o + S.CLUB_SIZE)); if (a.readInt32LE(S.C_NATION) < 0) { a.writeInt32LE(0, S.C_NATION); b.writeInt32LE(0, S.C_NATION); } assert.ok(a.equals(b), db.clubNames[c]); }
+  for (let c = 0; c < db.nDom; c++) { const o = c * S.CLUB_SIZE, a = Buffer.from(raw.subarray(o, o + S.CLUB_SIZE)), b = Buffer.from(now.subarray(o, o + S.CLUB_SIZE)); if (a.readInt32LE(S.C_NATION) < 0) for (const x of [a, b]) { x.writeInt32LE(0, S.C_NATION); x.writeInt16LE(0, S.C_REP); for (const k of [S.C_DIV, S.C_LASTDIV, S.C_RESDIV]) x.writeInt32LE(-2, k); } assert.ok(a.equals(b), db.clubNames[c]); }
 });

@@ -120,6 +120,9 @@ export declare class Database {
     private addName;
     /** copies rows to the end of the table as names of one nation, each text once */
     private copyNames;
+    /** Gives a nation without names of its own the first and second names of another one, with their weights, in one run (East Germany gets those of Germany),
+     *  so that the game can name its new players. People keep their name rows. Returns the number of new rows. */
+    copyNationNames(from: number, to: number): number;
     /** Before many people are added: a nation that has no names yet, or fewer than it gets now (a new nation), gets them in one run. */
     reserveNames(want: {
         kind: S.NameKind;
