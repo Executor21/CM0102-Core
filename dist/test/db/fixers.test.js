@@ -84,7 +84,7 @@ const by = (r, id) => r.find(c => c.id === id);
     let k = 0;
     for (let sid = oldStaff; sid < db2.nStaff; sid++) {
         const o = db2.so(sid);
-        strict_1.default.ok(db2.sbuf.readInt16LE(o + S.S_YOB) >= fixers_1.U21_FIRST_YEAR && db2.sbuf.readInt16LE(o + S.S_YOB) <= 1985);
+        strict_1.default.ok(db2.sbuf.readInt16LE(o + S.S_YOB) >= (0, fixers_1.u21FirstYear)() && db2.sbuf.readInt16LE(o + S.S_YOB) <= 1985);
         strict_1.default.equal(db2.sbuf.readInt8(o + S.S_JOB_CLUB), 11);
         if (db2.sbuf.readInt32LE(o + S.S_NATION1) === n.nation)
             k++;

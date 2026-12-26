@@ -52,7 +52,7 @@ export interface HistoryPlan {
     }[];
     notes: string[];
 }
-interface FileRow {
+export interface FileRow {
     name: string;
     year: number; /** written as a season, "1981-82": year is the second one */
     season: boolean;
@@ -61,7 +61,7 @@ interface FileRow {
     host: string; /** 1 confirmed, 0 not marked, -1 not confirmed or doubtful */
     check: number;
 }
-interface FileData {
+export interface FileData {
     comps: FileRow[];
     awards: FileRow[];
     marked: boolean; /** rows of a list of known faults (competition|real year): only those are put right when the file has such a list */
@@ -83,4 +83,10 @@ export declare function importHistory(dir: string, file: string, a?: HistoryArgs
     backup: string;
     plan: HistoryPlan;
 }>;
+/** the same with rows that are not in a file */
+export declare function importHistoryData(dir: string, data: FileData, a?: HistoryArgs): {
+    notes: string[];
+    backup: string;
+    plan: HistoryPlan;
+};
 export {};

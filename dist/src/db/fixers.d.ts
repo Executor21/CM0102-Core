@@ -1,7 +1,6 @@
 import { Database } from "./database";
-export declare const GAME_YEAR = 2001;
 /** born in this year or later = may play for an under-21 side */
-export declare const U21_FIRST_YEAR: number;
+export declare const u21FirstYear: () => number;
 /** the game tops a squad up to this many (0x90d469) */
 export declare const FILL_TO = 15;
 /** fewer than this many players that can play = match_eng 612 / 652 */

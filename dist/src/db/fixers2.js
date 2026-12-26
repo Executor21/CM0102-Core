@@ -44,6 +44,7 @@ exports.fixSetupSkipped = fixSetupSkipped;
 // Fixers 2 (3.6): the faults that the first Fixers left (clubs with people but no nation, people with no place at their club,
 // dates of birth the game changes, player_setup.cfg lines the game skips, duplicate people, loose records). Each fix is the
 // smallest change that makes the Check line go away and keeps what the game would keep.
+const config_1 = require("./config");
 const database_1 = require("./database");
 const fixers_1 = require("./fixers");
 const dates_1 = require("./dates");
@@ -150,7 +151,7 @@ function fixNoPlace(db) {
     return { demoted, released };
 }
 // ---------------------------------------------------------------- dates of birth
-const GAME_START_DAY = 194, GAME_START_YEAR = 2001;
+const GAME_START_DAY = 194;
 const AGES = { player: [14, 50], staff: [29, 75] };
 /** the people whose age at the start of the game is outside what the game accepts: [staff id, wanted age] */
 function dobOutOfRange(db) {
@@ -160,7 +161,7 @@ function dobOutOfRange(db) {
         const day = db.sbuf.readInt16LE(o + S.S_DOB), year = db.sbuf.readInt16LE(o + S.S_DOB + 2);
         if (year <= 1900 || year > 9000)
             continue;
-        const a = GAME_START_YEAR - year - (GAME_START_DAY < day ? 1 : 0);
+        const a = config_1.CONFIG.startYear - year - (GAME_START_DAY < day ? 1 : 0);
         const [lo, hi] = pl ? AGES.player : np ? AGES.staff : [0, 999];
         if (a < lo)
             out.push([s, lo]);
@@ -182,14 +183,14 @@ function fixDobRange(db) {
             day -= 1; // the day of the year without the leap day
         let done = false;
         for (const d of [0, 1, -1, 2, -2]) { // the ideal year first, then neighbours
-            const year0 = GAME_START_YEAR - age - (GAME_START_DAY < day ? 1 : 0) + d;
+            const year0 = config_1.CONFIG.startYear - age - (GAME_START_DAY < day ? 1 : 0) + d;
             let dd = day, lp = 0;
             if ((0, dates_1.isLeap)(year0)) {
                 if (dd > 59)
                     dd += 1;
                 lp = 1;
             }
-            const a = GAME_START_YEAR - year0 - (GAME_START_DAY < dd ? 1 : 0);
+            const a = config_1.CONFIG.startYear - year0 - (GAME_START_DAY < dd ? 1 : 0);
             if (a < lo || a > hi)
                 continue;
             db.sbuf.writeInt16LE(dd, o);

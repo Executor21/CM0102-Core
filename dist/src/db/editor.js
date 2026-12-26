@@ -55,6 +55,7 @@ exports.edBulk = edBulk;
 // Editor functions: browse, read one person, save edits / new people / career history, delete people.
 // Every write goes through the same checked import pipeline as the CM Database Tool (planPeople + applyAndVerify):
 // backup first, journal while writing, everything re-read from disk and verified afterwards.
+const config_1 = require("./config");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const binary_1 = require("./binary");
@@ -99,13 +100,13 @@ function encodeHistory(recs) {
     });
     return b;
 }
-const HIST_WARN_MIN = 1950, HIST_WARN_MAX = 2002; // the official editor's validation removes entries outside 1950-2001
+const HIST_WARN_MIN = () => config_1.CONFIG.startYear - 51, HIST_WARN_MAX = () => config_1.CONFIG.startYear + 1; // the official editor's validation removes entries outside 1950-2001
 function histWarnings(db, r, sameYear) {
     const w = [];
-    if (r.year < HIST_WARN_MIN)
-        w.push(`year before ${HIST_WARN_MIN}`);
-    if (r.year >= HIST_WARN_MAX)
-        w.push(`year ${HIST_WARN_MAX} or later (the game starts in 2001)`);
+    if (r.year < HIST_WARN_MIN())
+        w.push(`year before ${HIST_WARN_MIN()}`);
+    if (r.year >= HIST_WARN_MAX())
+        w.push(`year ${HIST_WARN_MAX()} or later (the game starts in ${config_1.CONFIG.startYear})`);
     if (r.club < 0)
         w.push("no club");
     else if (!db.clubName(r.club))
@@ -121,7 +122,7 @@ function histRows(db, recs) {
     return recs.slice().sort((a, b) => a.year - b.year || Number(a.loan) - Number(b.loan))
         .map(r => ({ year: r.year, club: db.clubName(r.club), club_id: r.club, loan: r.loan, apps: r.apps, goals: r.goals, warnings: histWarnings(db, r, per.get(r.year) ?? 0) }));
 }
-const GAME_DATE = { y: 2001, m: 7, d: 1 }; // ages as the game sees them at the start of 2001/02
+const GAME_DATE = { get y() { return config_1.CONFIG.startYear; }, m: 7, d: 1 }; // ages as the game sees them at the start of 2001/02
 function ageOf(dob, yob) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob);
     if (m) {

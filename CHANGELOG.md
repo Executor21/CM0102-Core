@@ -1,5 +1,10 @@
 # Changelog — cm0102-core
 
+## 2.5.0
+- **`db/config.ts`: `startYear`** (2001). The checks (dates of birth, career years, under-21 players), the fixes and the editor count from it, so a database that starts in 1980 is judged as one of 1980. `U21_FIRST_YEAR` is now the function `u21FirstYear()`, `GAME_YEAR` is gone.
+- `db/historyimport.ts`: `importHistoryData` takes the rows from memory (`FileData`), for programs that bring their own winners. A competition whose rows begin after the last one of the file is no longer left out. With a start year, a competition between nations that began later keeps one row with the year before the start (the game asks for it: "fifa_confed 881").
+- Tests: `test/db/startyear25.test.ts`.
+
 ## 2.4.0
 - **`db/linkcheck.ts`, new:** `linkChecks` goes through every link of the database files (the places of `db/links.ts` and all others, compared with schema/schema.json by a test) and returns each wrong one with file, record, field, place in the file, value, size of the table, confidence and what the game does with it: past the end of a table (split into links that the game follows, ignores or answers with an error box), award history, clubs and national teams in each other's place, people in the list of a club that is not theirs. `fixLinks` sets the ones that a record can do without to "none".
 - **Links that a deletion moved** (Database Builder up to 2.9: city of referees, second stadium, third place of the club competitions): `findShift` recognises them from the nations of all such links together. No false alarm in 57 databases. It cannot say which single link is wrong.

@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NO_VIRTUAL_ABOVE = exports.MIN_TEAM = exports.FILL_TO = exports.U21_FIRST_YEAR = exports.GAME_YEAR = void 0;
+exports.NO_VIRTUAL_ABOVE = exports.MIN_TEAM = exports.FILL_TO = exports.u21FirstYear = void 0;
 exports.staffByNation = staffByNation;
 exports.u21Problems = u21Problems;
 exports.reserveShortProblems = reserveShortProblems;
@@ -59,6 +59,7 @@ exports.divisionNation = divisionNation;
 //   game year 2001: the databases keep the dates of a game that starts in 2001). A reserve match allows 3 players over 21.
 // - 0x4cbd20, 0x53bd10, 0x7a6f10 put a person in a squad without looking whether he is there: the same person twice in
 //   a squad (match_man 1225).
+const config_1 = require("./config");
 const binary_1 = require("./binary");
 const dates_1 = require("./dates");
 const importer_1 = require("./importer");
@@ -66,9 +67,9 @@ const S = __importStar(require("./schema"));
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const readOpt0 = (dir, f) => { const p = path.join(dir, f); return fs.existsSync(p) ? fs.readFileSync(p) : null; };
-exports.GAME_YEAR = 2001;
 /** born in this year or later = may play for an under-21 side */
-exports.U21_FIRST_YEAR = exports.GAME_YEAR - 21;
+const u21FirstYear = () => config_1.CONFIG.startYear - 21;
+exports.u21FirstYear = u21FirstYear;
 /** the game tops a squad up to this many (0x90d469) */
 exports.FILL_TO = 15;
 /** fewer than this many players that can play = match_eng 612 / 652 */
@@ -88,10 +89,10 @@ function staffByNation(db) {
 }
 /** nations whose under-21 side the game cannot top up (more than 500 people) and that have fewer than FILL_TO players born in 1980 or later */
 function u21Problems(db, above = exports.NO_VIRTUAL_ABOVE) {
-    const staff = staffByNation(db), u21 = new Int32Array(db.nations.length);
+    const staff = staffByNation(db), u21 = new Int32Array(db.nations.length), born = (0, exports.u21FirstYear)();
     for (let sid = 0; sid < db.nStaff; sid++) {
         const o = db.so(sid);
-        if (db.sbuf.readInt16LE(o + S.S_YOB) < exports.U21_FIRST_YEAR || db.po(sid) < 0 || NONE_JOBS.has(db.sbuf.readInt8(o + S.S_JOB_CLUB)))
+        if (db.sbuf.readInt16LE(o + S.S_YOB) < born || db.po(sid) < 0 || NONE_JOBS.has(db.sbuf.readInt8(o + S.S_JOB_CLUB)))
             continue;
         const x = db.sbuf.readInt32LE(o + S.S_NATION1);
         if (x >= 0 && x < u21.length)
@@ -233,7 +234,7 @@ function addYouth(db, specs, seed = 1) {
             const row = {
                 first_name: pick(nm.first.length ? nm.first : fall.first, r()), second_name: pick(nm.second.length ? nm.second : fall.second, r()),
                 dob: (0, dates_1.iso)(year, 1 + Math.floor(r() * 12), 1 + Math.floor(r() * 28)), nation1: db.nations[spec.nation] ?? "", nation1_id: String(spec.nation), club: spec.club >= 0 ? db.clubName(spec.club) : "", club_id: String(spec.club),
-                club_job: "11", contract_start: (0, dates_1.iso)(2001, 7, 1), contract_end: (0, dates_1.iso)(2004, 6, 30), ca: String(ca), pa: String(pa),
+                club_job: "11", contract_start: (0, dates_1.iso)(config_1.CONFIG.startYear, 7, 1), contract_end: (0, dates_1.iso)(config_1.CONFIG.startYear + 3, 6, 30), ca: String(ca), pa: String(pa),
                 home_rep: String(30 + Math.floor(r() * 20)), current_rep: String(20 + Math.floor(r() * 20)), world_rep: String(10 + Math.floor(r() * 20)),
                 wage: String(300 + Math.floor(r() * 500)), value: String(20000 + Math.floor(r() * 80000)),
             };

@@ -1,5 +1,6 @@
 // Database check with optional fixes (like the official editor's "Validate Database", but grouped, with examples,
 // and you choose what gets fixed). Fixes are written together: one backup, then everything is checked again.
+import { CONFIG } from "./config";
 import { filterEuroCfg, euroNations } from "./eurocfg";
 import * as fs from "fs";
 import * as path from "path";
@@ -14,7 +15,7 @@ import { readSetup, setupItems, encodeSetup, SETUP_FILE, SetupItem } from "./set
 import { Database, readJournal } from "./database";
 import { staffRow } from "./rows";
 import * as S from "./schema";
-import { u21Problems, reserveShortProblems, divNoNationProblems, squadTwice, dedupeSquads, fixU21, fixReserveShort, fixDivNoNation, U21_FIRST_YEAR, FILL_TO, NO_VIRTUAL_ABOVE } from "./fixers";
+import { u21Problems, reserveShortProblems, divNoNationProblems, squadTwice, dedupeSquads, fixU21, fixReserveShort, fixDivNoNation, u21FirstYear, FILL_TO, NO_VIRTUAL_ABOVE } from "./fixers";
 import { zoneProblems, fixZones, irishProblems, fixShortDivisions } from "./fixers3";
 import { fixClubNation, fixNoPlace, fixDobRange, fixSetupSkipped, skippedSetupLines } from "./fixers2";
 import { linkChecks, fixLinks, findingText, shiftText, LINK_TEXTS, LinkFinding, LinkShift } from "./linkcheck";
@@ -36,8 +37,10 @@ const MAX_EX = 25;
 // game that starts on 14 July 2001 (day 194); Bosman Edition moves the whole database to a later season and keeps every
 // age, so the same ages apply to its later seasons. Its rule option players_of_any_age widens them to 10-60 and 16-90.
 const AGES = { player: [14, 50], staff: [29, 75] };
-const START_DAY = 194, START_YEAR = 2001;
-function gameAge(day: number, year: number): number { return START_YEAR - year - (START_DAY < day ? 1 : 0); }
+const START_DAY = 194;
+/** the official editor takes out what is outside 1950-2001: the same distance from another start year */
+const badYear = (y: number): boolean => y < CONFIG.startYear - 51 || y > CONFIG.startYear;
+function gameAge(day: number, year: number): number { return CONFIG.startYear - year - (START_DAY < day ? 1 : 0); }
 
 // ---------------------------------------------------------------- names saved as UTF-8 (3.0.14)
 // The game's text is Windows-1252, one byte a letter. Some community databases hold names that another program saved as
@@ -134,10 +137,10 @@ function collect(dir: string, target: Target = "auto") {
     const orphan = h.filter(r => r.staff < 0 || r.staff >= db.nStaff);
     add("hist_orphan", "Career history lines that belong to nobody", orphan.map(r => `${r.year} ${db.clubName(r.club) || "-"} (staff ${r.staff})`),
       "Remove them", "Lines whose person does not exist. The game never shows them.");
-    const year = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && (r.year < 1950 || r.year >= 2002));
-    add("hist_year", "Career history lines with a year before 1950 or from 2002 on", year.map(r => `${name(r.staff)}: ${r.year} ${db.clubName(r.club) || "-"}`),
+    const year = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && badYear(r.year));
+    add("hist_year", `Career history lines with a year before ${CONFIG.startYear - 51} or from ${CONFIG.startYear + 1} on`, year.map(r => `${name(r.staff)}: ${r.year} ${db.clubName(r.club) || "-"}`),
       "Remove them", "The official editor removes these when validating.");
-    const noclub = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && r.year >= 1950 && r.year < 2002 && (r.club < 0 || !db.clubName(r.club)));
+    const noclub = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && !badYear(r.year) && (r.club < 0 || !db.clubName(r.club)));
     add("hist_noclub", "Career history lines without a club", noclub.map(r => `${name(r.staff)}: ${r.year}`),
       "Remove them", "A season with no club, or with a club that is not in the database.");
   }
@@ -234,8 +237,8 @@ function collect(dir: string, target: Target = "auto") {
     "The game reads one byte a letter (Windows-1252). These names were saved by another program as UTF-8, two bytes a letter, so the game shows them wrong (JoÃ£o for João). The repair writes them the way the game reads them, and the same names in player_setup.cfg too, so its lines still find the people and clubs.");
   // Fixers (3.0.19): sides that cannot be filled up when the game needs them (match_eng 612 / 652, virtual_staff 195)
   const u21 = u21Problems(db);
-  add("u21_short", `Nations whose under-21 side lacks players (born ${U21_FIRST_YEAR} or later)`, u21.map(p => `${p.name}: ${p.u21} players born ${U21_FIRST_YEAR}+ (${p.staff} people)`), "Add young players",
-    `The under-21 side of a nation picks players of the nation born in the year 21 before the game year (${U21_FIRST_YEAR}) or later. The game makes up virtual players for a side with fewer than ${FILL_TO}, except for a nation with more than ${NO_VIRTUAL_ABOVE} people (0x90dd5d): such a side stays short, and a match with fewer than 11 who can play stops with "virtual_staff..cpp 195", "match_eng..cpp 612" or "match_eng..cpp 652". The SI database has some of these nations (a game rarely plays them); a start year moved without moving the dates (CM Start Year "only" mode) makes it every big nation. The fix adds young players (born 1981-1985, ability 40-60) to clubs of the nation, up to ${FILL_TO}, with the nation's own names; they are made up, so check them in Players.`);
+  add("u21_short", `Nations whose under-21 side lacks players (born ${u21FirstYear()} or later)`, u21.map(p => `${p.name}: ${p.u21} players born ${u21FirstYear()}+ (${p.staff} people)`), "Add young players",
+    `The under-21 side of a nation picks players of the nation born in the year 21 before the game year (${u21FirstYear()}) or later. The game makes up virtual players for a side with fewer than ${FILL_TO}, except for a nation with more than ${NO_VIRTUAL_ABOVE} people (0x90dd5d): such a side stays short, and a match with fewer than 11 who can play stops with "virtual_staff..cpp 195", "match_eng..cpp 612" or "match_eng..cpp 652". The SI database has some of these nations (a game rarely plays them); a start year moved without moving the dates (CM Start Year "only" mode) makes it every big nation. The fix adds young players (born 1981-1985, ability 40-60) to clubs of the nation, up to ${FILL_TO}, with the nation's own names; they are made up, so check them in Players.`);
   const rs = reserveShortProblems(db);
   add("reserve_short", "Clubs with a reserve side and fewer than 11 players in their list", rs.map(p => `${p.name} (${p.reserve}): ${p.players} players`), `Fill the lists up to ${FILL_TO}`,
     `A reserve match needs 11 players who can play, at most 3 of them over 21 (Bosman Edition faults F009, F010: "match_eng..cpp 612 / 652"). The game tops up an AI club with virtual players, so this matters mostly for the club you manage and for Bosman Edition games that run many seasons. A club with an empty list is not listed (the game makes up all its players). The fix adds young players of the club's nation up to ${FILL_TO}.`);
@@ -288,7 +291,7 @@ export function edValidateFix(dir: string, ids: string[], target: Target = "auto
     const h = readHistory(dir), ok = (r: typeof h[number]) => {
       const exists = r.staff >= 0 && r.staff < db.nStaff;
       if (!exists) return !want.has("hist_orphan");
-      if (r.year < 1950 || r.year >= 2002) return !want.has("hist_year");
+      if (badYear(r.year)) return !want.has("hist_year");
       if (r.club < 0 || !db.clubName(r.club)) return !want.has("hist_noclub");
       return true;
     };

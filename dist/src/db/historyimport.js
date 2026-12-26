@@ -38,6 +38,7 @@ exports.readHistoryFile = readHistoryFile;
 exports.openAtStart = openAtStart;
 exports.previewHistory = previewHistory;
 exports.importHistory = importHistory;
+exports.importHistoryData = importHistoryData;
 // Import History: winners, runners-up and thirds of competitions, and the winners of awards, from an Excel / CSV file into the three history files.
 //
 // What it must not break (Knowledge file, section 34):
@@ -337,7 +338,16 @@ function build(dir, data, a) {
                     else
                         have.set(r.year, [r]);
                 }
-                if (c.file && known === null && c.old.length)
+                // the game asks for the last holder of a national competition also when it was first played after the start (Confederations Cup, 1992: message "fifa_confed 881")
+                const only = kind === "nation" && a.start !== undefined && !keep.length && !c.file && last ? { comp: c.id, year: a.start - 1, buf: Buffer.from(last.buf) } : null;
+                if (only) {
+                    only.buf.writeUInt16LE(only.year, 8);
+                    keep.push(only);
+                    line.removed--;
+                }
+                // years in both that do not fit: another competition, or years that cannot be read. No year in both (the rows here begin after the last one of the file): nothing speaks against it
+                const both = !!c.file && c.old.some(r => [-1, 0, 1].some(k => c.file.has(r.year + k)));
+                if (c.file && known === null && both)
                     plan.skipped.push(c.name);
                 else if (c.file)
                     for (const x of c.file.values()) {
@@ -626,8 +636,10 @@ function build(dir, data, a) {
 /** what Import History would do; nothing is written */
 async function previewHistory(dir, file, a = {}) { return build(dir, await readHistoryFile(file), a).plan; }
 /** writes it, as one change */
-async function importHistory(dir, file, a = {}) {
-    const { plan, out, db } = build(dir, await readHistoryFile(file), a);
+async function importHistory(dir, file, a = {}) { return importHistoryData(dir, await readHistoryFile(file), a); }
+/** the same with rows that are not in a file */
+function importHistoryData(dir, data, a = {}) {
+    const { plan, out, db } = build(dir, data, a);
     if (!out.size)
         return { notes: ["Nothing to do: the history has all of it."], backup: "", plan };
     const names = { first: db.nameList.first.length, second: db.nameList.second.length }, backup = db.save() ?? "", c = new database_1.Database(dir);
