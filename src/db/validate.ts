@@ -17,12 +17,14 @@ import * as S from "./schema";
 import { u21Problems, reserveShortProblems, divNoNationProblems, squadTwice, dedupeSquads, fixU21, fixReserveShort, fixDivNoNation, U21_FIRST_YEAR, FILL_TO, NO_VIRTUAL_ABOVE } from "./fixers";
 import { zoneProblems, fixZones, irishProblems, fixShortDivisions } from "./fixers3";
 import { fixClubNation, fixNoPlace, fixDobRange, fixSetupSkipped, skippedSetupLines } from "./fixers2";
+import { linkChecks, fixLinks, findingText, shiftText, LINK_TEXTS, LinkFinding, LinkShift } from "./linkcheck";
 import { loadChecks, fixHistoryWinners, fixEnglishRep } from "./loadchecks";
 import { readHistory, encodeHistory, hasHistory, HIST_FILE, HIST_TID, addRecord, orphanRecords, ALL_JOBS, nameIndexProblems } from "./editor";
 
 /** stop: the game can stop with an error (or a new game cannot start); warn: the game plays but not as you expect; info: tidy-up */
 export type Level = "stop" | "warn" | "info";
-export interface Check { id: string; title: string; count: number; examples: string[]; fix: string | null; info: string; level: Level }
+export interface Check { id: string; title: string; count: number; examples: string[]; /** every finding, one line each */ items: string[]; fix: string | null; info: string; level: Level;
+  /** the link checks (linkcheck.ts): the exact place of each wrong link, and what the fix changes besides */ links?: LinkFinding[]; shifts?: LinkShift[]; sideEffects?: string }
 const LEVEL: Record<string, Level> = { no_place: "stop", job_records: "warn", no_place_nat: "info", game_keys: "stop", game_keys_new: "warn", game_keys_exe: "info", division_size: "stop", division_size_exe: "warn", setup_stop: "stop", squad_twice: "stop", u21_short: "warn", reserve_short: "warn", div_no_nation: "warn", zone_nations: "stop", zone_nations_exe: "warn", irish_size: "stop",
   setup_warn: "warn", utf8_text: "warn", club_no_nation: "warn", name_index: "warn", name_runs: "warn", dob_range: "warn", derived: "warn", club_same_name: "info", euro_cfg: "warn", euro_cfg_names: "stop",
   hist_orphan: "info", hist_year: "info", hist_noclub: "info", duplicates: "info", orphans: "info" };
@@ -115,19 +117,28 @@ function collect(dir: string, target: Target = "auto") {
   step(1, "database read");
   const name = (s: number) => { try { return db.fullName(s) || `staff ${s}`; } catch { return `staff ${s}`; } };
   const checks: Check[] = [];
-  const add = (id: string, title: string, items: string[], fix: string | null, info: string, level?: Level) => checks.push({ id, title, count: items.length, examples: items.slice(0, MAX_EX), fix, info, level: level ?? LEVEL[id] ?? "info" });
+  const add = (id: string, title: string, items: string[], fix: string | null, info: string, level?: Level) => checks.push({ id, title, count: items.length, examples: items.slice(0, MAX_EX), items, fix, info, level: level ?? LEVEL[id] ?? "info" });
 
+  // links to records that do not exist or do not fit
+  let box = false;
+  for (const c of linkChecks(db)) {
+    const t = LINK_TEXTS[c.id], items = c.shifts ? c.shifts.map(shiftText) : c.findings.map(findingText), fixable = c.findings.some(f => f.fixable);
+    add(c.id, t.title, items, fixable ? t.fix : null, t.info, t.level);
+    Object.assign(checks[checks.length - 1], { links: c.findings, sideEffects: t.sideEffects, ...(c.shifts ? { shifts: c.shifts } : {}) });
+    if (c.id === "links_box" && c.findings.length) box = true;
+  }
+  if (box) return { db, checks };   // the checks below follow these links
   // career history
   if (hasHistory(db)) {
     const h = readHistory(dir);
     const orphan = h.filter(r => r.staff < 0 || r.staff >= db.nStaff);
-    add("hist_orphan", "Career history lines that belong to nobody", orphan.slice(0, MAX_EX).map(r => `${r.year} ${db.clubName(r.club) || "-"} (staff ${r.staff})`).concat(new Array(Math.max(0, orphan.length - MAX_EX)).fill("")),
+    add("hist_orphan", "Career history lines that belong to nobody", orphan.map(r => `${r.year} ${db.clubName(r.club) || "-"} (staff ${r.staff})`),
       "Remove them", "Lines whose person does not exist. The game never shows them.");
     const year = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && (r.year < 1950 || r.year >= 2002));
-    add("hist_year", "Career history lines with a year before 1950 or from 2002 on", year.slice(0, MAX_EX).map(r => `${name(r.staff)}: ${r.year} ${db.clubName(r.club) || "-"}`).concat(new Array(Math.max(0, year.length - MAX_EX)).fill("")),
+    add("hist_year", "Career history lines with a year before 1950 or from 2002 on", year.map(r => `${name(r.staff)}: ${r.year} ${db.clubName(r.club) || "-"}`),
       "Remove them", "The official editor removes these when validating.");
     const noclub = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && r.year >= 1950 && r.year < 2002 && (r.club < 0 || !db.clubName(r.club)));
-    add("hist_noclub", "Career history lines without a club", noclub.slice(0, MAX_EX).map(r => `${name(r.staff)}: ${r.year}`).concat(new Array(Math.max(0, noclub.length - MAX_EX)).fill("")),
+    add("hist_noclub", "Career history lines without a club", noclub.map(r => `${name(r.staff)}: ${r.year}`),
       "Remove them", "A season with no club, or with a club that is not in the database.");
   }
   step(2, "career history");
@@ -272,6 +283,7 @@ export function edValidateFix(dir: string, ids: string[], target: Target = "auto
   const db = new Database(dir);
   if (db.problems.length) throw new CMError("the database is damaged: " + db.problems.join("; "));
   const done: Record<string, number> = {};
+  if ([...want].some(id => id.startsWith("links_"))) { done.links = fixLinks(db, want); if (want.has("links_two_clubs")) db.resetMembers(); }
   if (hasHistory(db) && (want.has("hist_orphan") || want.has("hist_year") || want.has("hist_noclub"))) {
     const h = readHistory(dir), ok = (r: typeof h[number]) => {
       const exists = r.staff >= 0 && r.staff < db.nStaff;
@@ -329,6 +341,6 @@ export function edValidateFix(dir: string, ids: string[], target: Target = "auto
   trace("fix: saved, checking again");
   const after = collect(dir, target).checks;
   trace("fix: done");
-  for (const id of want) { const c = after.find(x => x.id === id); if (c && ["u21_short", "reserve_short", "division_size", "division_size_exe", "zone_nations", "zone_nations_exe", "euro_cfg_names", "div_no_nation", "club_no_nation", "no_place", "setup_warn", "dob_range", "hist_key", "hist_more", "eng_rep", "coach_slots"].includes(id)) { if (c.count) done[id + "_left"] = c.count; continue; } if (c && c.fix && c.count) throw new CMError(`verification failed: "${c.title}" still has ${c.count} - restore the backup ${backup}!`); }
+  for (const id of want) { const c = after.find(x => x.id === id); if (c && ["u21_short", "reserve_short", "division_size", "division_size_exe", "zone_nations", "zone_nations_exe", "euro_cfg_names", "div_no_nation", "club_no_nation", "no_place", "setup_warn", "dob_range", "hist_key", "hist_more", "eng_rep", "coach_slots", "links_kept", "links_awards"].includes(id)) { if (c.count) done[id + "_left"] = c.count; continue; } if (c && c.fix && c.count) throw new CMError(`verification failed: "${c.title}" still has ${c.count} - restore the backup ${backup}!`); }
   return { backup, done, checks: after };
 }

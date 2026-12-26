@@ -1,5 +1,13 @@
 # Changelog — cm0102-core
 
+## 2.4.0
+- **`db/linkcheck.ts`, new:** `linkChecks` goes through every link of the database files (the places of `db/links.ts` and all others, compared with schema/schema.json by a test) and returns each wrong one with file, record, field, place in the file, value, size of the table, confidence and what the game does with it: past the end of a table (split into links that the game follows, ignores or answers with an error box), award history, clubs and national teams in each other's place, people in the list of a club that is not theirs. `fixLinks` sets the ones that a record can do without to "none".
+- **Links that a deletion moved** (Database Builder up to 2.9: city of referees, second stadium, third place of the club competitions): `findShift` recognises them from the nations of all such links together. No false alarm in 57 databases. It cannot say which single link is wrong.
+- **Award lines written over each other**, found in the community updates from April 2017 on: the third place holds the start of the next line. Found and cleared.
+- `db/validate.ts`: the link checks are part of `edValidate` and `edValidateFix` (one backup with the other fixes). `Check.items` has every finding, not only 25; the link checks also give `links`, `shifts` and `sideEffects`. When a person's player or staff data does not exist, the check says so (`links_box`) instead of stopping with an error.
+- **`db/checkreport.ts`, new:** `edCheckReport` writes the result as xlsx or csv, one line for each finding.
+- Tests: `test/db/linkcheck24.test.ts`.
+
 ## 2.3.0
 - **`db/sizes.ts` and `db/sizesdata.json`, new:** league sizes of 1980-81 for England, Greece, Italy, Russia and Croatia. `sizeChoices` says what a database has, `previewSizes` what would move, `writeSizes` moves the clubs (best up, weakest down, no more than needed) and returns the bytes of the exe. The bytes: counts, memory, dates of the rounds (a short loop with a table in the place of the old date calls), Greek, Russian and Croatian Cup, Coppa Italia, no real fixtures of 2001-02 for a Serie A of 16.
 - `db/config.ts`: `divisionClubs`, the clubs that a division needs now. `db/rules.ts` (`minClubs`) and `db/swap.ts` (places of a swap) ask it.

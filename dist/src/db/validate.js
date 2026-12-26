@@ -57,6 +57,7 @@ const S = __importStar(require("./schema"));
 const fixers_1 = require("./fixers");
 const fixers3_1 = require("./fixers3");
 const fixers2_1 = require("./fixers2");
+const linkcheck_1 = require("./linkcheck");
 const loadchecks_1 = require("./loadchecks");
 const editor_1 = require("./editor");
 const LEVEL = { no_place: "stop", job_records: "warn", no_place_nat: "info", game_keys: "stop", game_keys_new: "warn", game_keys_exe: "info", division_size: "stop", division_size_exe: "warn", setup_stop: "stop", squad_twice: "stop", u21_short: "warn", reserve_short: "warn", div_no_nation: "warn", zone_nations: "stop", zone_nations_exe: "warn", irish_size: "stop",
@@ -173,16 +174,27 @@ function collect(dir, target = "auto") {
         return `staff ${s}`;
     } };
     const checks = [];
-    const add = (id, title, items, fix, info, level) => checks.push({ id, title, count: items.length, examples: items.slice(0, MAX_EX), fix, info, level: level ?? LEVEL[id] ?? "info" });
+    const add = (id, title, items, fix, info, level) => checks.push({ id, title, count: items.length, examples: items.slice(0, MAX_EX), items, fix, info, level: level ?? LEVEL[id] ?? "info" });
+    // links to records that do not exist or do not fit
+    let box = false;
+    for (const c of (0, linkcheck_1.linkChecks)(db)) {
+        const t = linkcheck_1.LINK_TEXTS[c.id], items = c.shifts ? c.shifts.map(linkcheck_1.shiftText) : c.findings.map(linkcheck_1.findingText), fixable = c.findings.some(f => f.fixable);
+        add(c.id, t.title, items, fixable ? t.fix : null, t.info, t.level);
+        Object.assign(checks[checks.length - 1], { links: c.findings, sideEffects: t.sideEffects, ...(c.shifts ? { shifts: c.shifts } : {}) });
+        if (c.id === "links_box" && c.findings.length)
+            box = true;
+    }
+    if (box)
+        return { db, checks }; // the checks below follow these links
     // career history
     if ((0, editor_1.hasHistory)(db)) {
         const h = (0, editor_1.readHistory)(dir);
         const orphan = h.filter(r => r.staff < 0 || r.staff >= db.nStaff);
-        add("hist_orphan", "Career history lines that belong to nobody", orphan.slice(0, MAX_EX).map(r => `${r.year} ${db.clubName(r.club) || "-"} (staff ${r.staff})`).concat(new Array(Math.max(0, orphan.length - MAX_EX)).fill("")), "Remove them", "Lines whose person does not exist. The game never shows them.");
+        add("hist_orphan", "Career history lines that belong to nobody", orphan.map(r => `${r.year} ${db.clubName(r.club) || "-"} (staff ${r.staff})`), "Remove them", "Lines whose person does not exist. The game never shows them.");
         const year = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && (r.year < 1950 || r.year >= 2002));
-        add("hist_year", "Career history lines with a year before 1950 or from 2002 on", year.slice(0, MAX_EX).map(r => `${name(r.staff)}: ${r.year} ${db.clubName(r.club) || "-"}`).concat(new Array(Math.max(0, year.length - MAX_EX)).fill("")), "Remove them", "The official editor removes these when validating.");
+        add("hist_year", "Career history lines with a year before 1950 or from 2002 on", year.map(r => `${name(r.staff)}: ${r.year} ${db.clubName(r.club) || "-"}`), "Remove them", "The official editor removes these when validating.");
         const noclub = h.filter(r => r.staff >= 0 && r.staff < db.nStaff && r.year >= 1950 && r.year < 2002 && (r.club < 0 || !db.clubName(r.club)));
-        add("hist_noclub", "Career history lines without a club", noclub.slice(0, MAX_EX).map(r => `${name(r.staff)}: ${r.year}`).concat(new Array(Math.max(0, noclub.length - MAX_EX)).fill("")), "Remove them", "A season with no club, or with a club that is not in the database.");
+        add("hist_noclub", "Career history lines without a club", noclub.map(r => `${name(r.staff)}: ${r.year}`), "Remove them", "A season with no club, or with a club that is not in the database.");
     }
     step(2, "career history");
     // people and their records / places
@@ -331,6 +343,11 @@ function edValidateFix(dir, ids, target = "auto") {
     if (db.problems.length)
         throw new binary_1.CMError("the database is damaged: " + db.problems.join("; "));
     const done = {};
+    if ([...want].some(id => id.startsWith("links_"))) {
+        done.links = (0, linkcheck_1.fixLinks)(db, want);
+        if (want.has("links_two_clubs"))
+            db.resetMembers();
+    }
     if ((0, editor_1.hasHistory)(db) && (want.has("hist_orphan") || want.has("hist_year") || want.has("hist_noclub"))) {
         const h = (0, editor_1.readHistory)(dir), ok = (r) => {
             const exists = r.staff >= 0 && r.staff < db.nStaff;
@@ -474,7 +491,7 @@ function edValidateFix(dir, ids, target = "auto") {
     (0, progress_1.trace)("fix: done");
     for (const id of want) {
         const c = after.find(x => x.id === id);
-        if (c && ["u21_short", "reserve_short", "division_size", "division_size_exe", "zone_nations", "zone_nations_exe", "euro_cfg_names", "div_no_nation", "club_no_nation", "no_place", "setup_warn", "dob_range", "hist_key", "hist_more", "eng_rep", "coach_slots"].includes(id)) {
+        if (c && ["u21_short", "reserve_short", "division_size", "division_size_exe", "zone_nations", "zone_nations_exe", "euro_cfg_names", "div_no_nation", "club_no_nation", "no_place", "setup_warn", "dob_range", "hist_key", "hist_more", "eng_rep", "coach_slots", "links_kept", "links_awards"].includes(id)) {
             if (c.count)
                 done[id + "_left"] = c.count;
             continue;

@@ -36,7 +36,7 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createBlank = exports.deletePeople = exports.addYouth = exports.setTraceSink = exports.setProgressSink = void 0;
+exports.createBlank = exports.deletePeople = exports.addYouth = exports.edCheckReport = exports.setTraceSink = exports.setProgressSink = void 0;
 exports.dbInfo = dbInfo;
 exports.exportTable = exportTable;
 exports.suggestNames = suggestNames;
@@ -66,6 +66,8 @@ __exportStar(require("./tools"), exports);
 __exportStar(require("./editor"), exports);
 __exportStar(require("./world"), exports);
 __exportStar(require("./validate"), exports);
+var checkreport_1 = require("./checkreport");
+Object.defineProperty(exports, "edCheckReport", { enumerable: true, get: function () { return checkreport_1.edCheckReport; } });
 __exportStar(require("./tablemerge"), exports);
 var fixers_1 = require("./fixers");
 Object.defineProperty(exports, "addYouth", { enumerable: true, get: function () { return fixers_1.addYouth; } });

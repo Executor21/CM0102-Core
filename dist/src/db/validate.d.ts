@@ -1,13 +1,18 @@
+import { LinkFinding, LinkShift } from "./linkcheck";
 /** stop: the game can stop with an error (or a new game cannot start); warn: the game plays but not as you expect; info: tidy-up */
 export type Level = "stop" | "warn" | "info";
 export interface Check {
     id: string;
     title: string;
     count: number;
-    examples: string[];
+    examples: string[]; /** every finding, one line each */
+    items: string[];
     fix: string | null;
     info: string;
     level: Level;
+    /** the link checks (linkcheck.ts): the exact place of each wrong link, and what the fix changes besides */ links?: LinkFinding[];
+    shifts?: LinkShift[];
+    sideEffects?: string;
 }
 /** the Windows-1252 bytes of a text that was saved as UTF-8, or null */
 export declare function utf8Repair(t: Buffer): Buffer | null;
