@@ -71,6 +71,7 @@ Object.defineProperty(exports, "edCheckReport", { enumerable: true, get: functio
 __exportStar(require("./tablemerge"), exports);
 var fixers_1 = require("./fixers");
 Object.defineProperty(exports, "addYouth", { enumerable: true, get: function () { return fixers_1.addYouth; } });
+__exportStar(require("./deletes"), exports);
 __exportStar(require("./extras"), exports);
 var blank_2 = require("./blank");
 Object.defineProperty(exports, "deletePeople", { enumerable: true, get: function () { return blank_2.deletePeople; } });

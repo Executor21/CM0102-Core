@@ -1,5 +1,2 @@
-declare const _exports: {
-    END: string;
-    INTERESTED: string;
-};
-export = _exports;
+export let END: string;
+export let INTERESTED: string;

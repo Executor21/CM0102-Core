@@ -1,5 +1,12 @@
 # Changelog — cm0102-core
 
+## 2.7.0
+- **`db/links.ts`: the one map of the links.** Every place of every file that holds the number of another record, staff.dat too, checked against schema/schema.json by a test. `moveAllLinks` gives the links to a stadium, city, club or competition their new numbers in the whole database, with `rowsAdded` for an insert and `rowsRemoved` for a delete. `countLinks` says how many point to a record. `db/linkcheck.ts`, `db/adapt.ts` and `db/swap.ts` use it and have no lists of their own.
+- **`db/deletes.ts`, new:** `planDelete` says what a delete of clubs, stadiums or cities does and why it cannot be done, without writing. `deleteRows` does it, one or many rows with one backup. A stadium or city in use needs another one in its place (`to`), the people of a club stay without a club (`people: "free"`). Moved here from CM Database Builder, with more reasons to refuse: divisions and cups that would have too few clubs. euro.cfg and player_setup.cfg are in the same backup.
+- **Fixed, `db/swap.ts`:** when a swap made new clubs, the rivals of the national teams, the favourite and disliked clubs of people and the club history kept the old numbers of the national teams.
+- **`db/onoff.ts`: `brazilCupClosed`.** The Brazilian Champions Cup switched off while Brazil can be chosen closes the game. Adapt writes a warning in its report, and the check has a new finding, `brazil_cup`.
+- Tests: `test/db/deletes27.test.ts` compares every link before and after on whole databases, `test/db/brazil27.test.ts`.
+
 ## 2.6.0
 - **`db/comps.ts` and `db/compsdata.json`, new:** promotion and relegation of 20 nations, and 51 cups. `placeChoices`, `placeOn`, `placePatch` for the first, `cupChoices`, `cupStates`, `cupPatch` for the second. They read who plays where and return the bytes of the exe; no database file changes. For a cup, the function that makes its rounds is written again in its own place as a short loop with a table of 49 bytes a round. No new section, no empty space of the exe is used. Only values that the game was seen to play come out, the rest is refused with a reason.
 - `germanCupFilling`: how many clubs of the lower divisions the German Cup takes, from the size of its two divisions and of the cup.

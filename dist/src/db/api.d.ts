@@ -11,6 +11,7 @@ export * from "./validate";
 export { edCheckReport } from "./checkreport";
 export * from "./tablemerge";
 export { addYouth } from "./fixers";
+export * from "./deletes";
 export * from "./extras";
 export { deletePeople } from "./blank";
 export { createBlank, BlankOptions, ImportKind, ImportOptions, ExportKind, Delimiter };

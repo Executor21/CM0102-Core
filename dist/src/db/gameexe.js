@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ORIGINAL_EXE_SHA256 = void 0;
 exports.gameExesNear = gameExesNear;
+exports.placeOf = placeOf;
 exports.namesLookedUp = namesLookedUp;
 exports.exeKeyNames = exeKeyNames;
 // The game exe that goes with a database. Many databases come with their own exe (the retro databases such as
@@ -97,6 +98,8 @@ function peSections(b) {
         return null;
     }
 }
+/** place in the file of a virtual address of the exe (-1: not in it) */
+function placeOf(b) { const pe = peSections(b); return va => { const s = pe?.secs.find(x => va - pe.base >= x.va && va - pe.base < x.va + x.rawSize); return s ? va - pe.base - s.va + s.raw : -1; }; }
 /** The names (lower case) of `wanted` that at least one of the exes still looks up: its text "\0name\0" is there and
  *  a 4-byte address in the exe points at it. An original exe looks up every name. */
 function namesLookedUp(exes, wanted) {

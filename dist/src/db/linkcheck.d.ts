@@ -1,9 +1,7 @@
 import { Database } from "./database";
-import { LinkTarget } from "./links";
-import * as S from "./schema";
-export type LinkEffect = "none" | "kept" | "box" | "unused";
+import { type LinkEffect } from "./links";
+export { FILE_PLACES, staffPlaces, PREFS_PLACES, NP_PLACES, type LinkEffect, type Target } from "./links";
 export type LinkConfidence = "CONFIRMED" | "STRONGLY SUPPORTED" | "PROBABLE";
-export type Target = LinkTarget | "nation" | "continent" | "colour" | "comp" | "award" | "staff" | "player" | "non_player" | "preferences" | "first_name" | "second_name" | "common_name";
 /** one wrong link. `field` is a key of LINK_FIELDS; `offset` is the place in the file, `row` the number of the record in its table. */
 export interface LinkFinding {
     file: string;
@@ -24,23 +22,6 @@ export interface LinkCheck {
     findings: LinkFinding[];
     shifts?: LinkShift[];
 }
-interface Place {
-    at: number;
-    target: Target;
-    effect: LinkEffect;
-    label: string; /** a record cannot do without it, so it is never cleared */
-    need?: boolean;
-}
-/** the people, in both layouts of staff.dat */
-export declare function staffPlaces(layout: S.LayoutName): Place[];
-export declare const PREFS_PLACES: Place[], NP_PLACES: Place[];
-/** every link outside staff.dat, for the test against the schema */
-export declare const FILE_PLACES: {
-    tid: number;
-    file: string;
-    size: number;
-    places: Place[];
-}[];
 /**
  * CM Database Builder up to 2.9 took a city, a club or a stadium out of its table and did not move three kinds of links: the city of the
  * referees, the third place of the club competitions and the second stadium of the clubs. Every such link to a later record then names the
@@ -73,4 +54,3 @@ export declare const LINK_TEXTS: Record<LinkCheckId, {
 /** one line of text for a wrong link: where, which link, its number and what it shows */
 export declare const findingText: (f: LinkFinding) => string;
 export declare const shiftText: (s: LinkShift) => string;
-export {};

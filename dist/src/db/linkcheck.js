@@ -33,13 +33,11 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.shiftText = exports.findingText = exports.LINK_TEXTS = exports.FILE_PLACES = exports.NP_PLACES = exports.PREFS_PLACES = void 0;
-exports.staffPlaces = staffPlaces;
+exports.shiftText = exports.findingText = exports.LINK_TEXTS = exports.NP_PLACES = exports.PREFS_PLACES = exports.staffPlaces = exports.FILE_PLACES = void 0;
 exports.findShift = findShift;
 exports.linkChecks = linkChecks;
 exports.fixLinks = fixLinks;
-// Links that lead nowhere or to the wrong record. Every place of the database files that holds the number of another record is listed here
-// (stadiums, cities and clubs come from links.ts), checked against schema/schema.json by a test.
+// Links that lead nowhere or to the wrong record. The places of the database files that hold the number of another record are in links.ts.
 //
 // What the game does with a number past the end of its table was read from the code that turns the numbers into addresses at the load
 // (resolve_database_indexes, cm0102.exe 0x5315a0, in the Rust port of cm0102.exe). There are three ways:
@@ -52,50 +50,11 @@ const path = __importStar(require("path"));
 const links_1 = require("./links");
 const text_1 = require("./text");
 const S = __importStar(require("./schema"));
-const pl = (label, target, effect, at, count = 1, need = false) => Array.from({ length: count }, (_, k) => ({ at: at + 4 * k, target, effect, label, need }));
-/** the places of links.ts of one file, with the name of each and what the game does with it */
-function shared(file, how) {
-    return Object.keys(links_1.LINKS).flatMap(target => links_1.LINKS[target].filter(p => p.file === file).flatMap(p => p.at.map(at => {
-        const h = how[at];
-        if (!h)
-            throw new Error(`linkcheck: no name for ${file} +${at}`);
-        return { at, target, effect: h[1], label: h[0] };
-    })));
-}
-const club = (file) => [
-    ...shared(file, { 105: ["stadium", "none"], 110: ["second_stadium", "none"], 179: ["rival", "none"], 183: ["rival", "none"], 187: ["rival", "none"] }),
-    ...pl("nation", "nation", "none", S.C_NATION), ...pl("division", "comp", "none", S.C_DIV), ...pl("last_division", "comp", "kept", S.C_LASTDIV), ...pl("reserve_division", "comp", "none", S.C_RESDIV),
-    ...pl("colour", "colour", "none", 131, 6), ...pl("favourite_staff", "staff", "none", S.C_FAVSTAFF, 3), ...pl("disliked_staff", "staff", "none", S.C_DISSTAFF, 3),
-    ...pl("club_list", "staff", "none", S.ROSTER0, S.ROSTER_N), ...pl("selected", "staff", "none", 480, 20)
-];
-const comp = [...pl("continent", "continent", "kept", 89), ...pl("nation", "nation", "kept", 93), ...pl("colour", "colour", "kept", 97, 2)];
-const compHist = (file) => [...pl("competition", "comp", "kept", 4, 1, true), ...shared(file, { 10: ["winner", "kept"], 14: ["runner_up", "kept"], 18: ["third", "none"], 22: ["host", "none"] })];
-const AWARD_PLACES = [10, 26, 42];
-const TABLES = [
-    { key: "club", tid: 0, file: "club.dat", size: 581, places: club("club.dat") },
-    { key: "nat_club", tid: 1, file: "nat_club.dat", size: 581, places: club("nat_club.dat") },
-    { key: "nation", tid: 4, file: "nation.dat", size: 290, places: [...pl("continent", "continent", "kept", 113, 1, true), ...shared("nation.dat", { 122: ["city", "kept"], 128: ["stadium", "kept"] }), ...pl("colour", "colour", "kept", 144, 6), ...pl("rival", "nation", "kept", 272, 3)] },
-    { key: "stadium", tid: 5, file: "stadium.dat", size: 78, places: shared("stadium.dat", { 56: ["city", "none"], 72: ["nearby_stadium", "kept"] }) },
-    { key: "official", tid: 7, file: "officials.dat", size: 43, places: [...pl("first_name", "first_name", "kept", 4, 1, true), ...pl("second_name", "second_name", "kept", 8, 1, true), ...pl("nation", "nation", "kept", 22, 1, true), ...shared("officials.dat", { 26: ["city", "kept"] })] },
-    { key: "award", tid: 11, file: "staff_comp.dat", size: 101, places: [...pl("continent", "continent", "none", 83), ...pl("nation", "nation", "none", 87), ...pl("colour", "colour", "none", 91, 2)] },
-    { key: "comp", tid: 12, file: "club_comp.dat", size: 107, places: comp },
-    { key: "nat_comp", tid: 16, file: "nation_comp.dat", size: 107, places: comp },
-    { key: "career", tid: 17, file: "staff_history.dat", size: 17, places: [...pl("person", "staff", "kept", 4, 1, true), ...shared("staff_history.dat", { 10: ["club", "kept"] })] },
-    { key: "comp_history", tid: 19, file: "club_comp_history.dat", size: 26, places: compHist("club_comp_history.dat") },
-    { key: "nat_comp_history", tid: 20, file: "nation_comp_history.dat", size: 26, places: compHist("nation_comp_history.dat") },
-    { key: "city", tid: 21, file: "city.dat", size: 56, places: pl("nation", "nation", "kept", 31) },
-];
-const PREFS = (at) => [...pl("favourite_club", "club", "kept", at, 3), ...pl("disliked_club", "club", "kept", at + 12, 3), ...pl("favourite_staff", "staff", "kept", at + 24, 3), ...pl("disliked_staff", "staff", "kept", at + 36, 3)];
-/** the people, in both layouts of staff.dat */
-function staffPlaces(layout) {
-    const L = S.LAYOUTS[layout];
-    return [...pl("first_name", "first_name", "kept", S.S_FIRST, 1, true), ...pl("second_name", "second_name", "kept", S.S_SECOND, 1, true), ...pl("common_name", "common_name", "kept", S.S_COMMON),
-        ...pl("nation", "nation", "kept", S.S_NATION1, 1, true), ...pl("second_nation", "nation", "kept", S.S_NATION2), ...pl("national_team", "club", "kept", S.S_NATION_CONTRACTED, 1, true), ...pl("club", "club", "kept", S.S_CLUB, 1, true),
-        ...pl("player_data", "player", "box", L.pl_ptr), ...pl("staff_data", "non_player", "box", L.np_ptr), ...(L.pf_ptr === null ? PREFS(S.V1_PREF_CLUBS) : pl("preferences", "preferences", "box", L.pf_ptr))];
-}
-exports.PREFS_PLACES = PREFS(S.PREF_CLUBS), exports.NP_PLACES = pl("preferred_player", "staff", "none", S.NP_PREF0, 8);
-/** every link outside staff.dat, for the test against the schema */
-exports.FILE_PLACES = TABLES.map(t => ({ tid: t.tid, file: t.file, size: t.size, places: t.places }));
+var links_2 = require("./links");
+Object.defineProperty(exports, "FILE_PLACES", { enumerable: true, get: function () { return links_2.FILE_PLACES; } });
+Object.defineProperty(exports, "staffPlaces", { enumerable: true, get: function () { return links_2.staffPlaces; } });
+Object.defineProperty(exports, "PREFS_PLACES", { enumerable: true, get: function () { return links_2.PREFS_PLACES; } });
+Object.defineProperty(exports, "NP_PLACES", { enumerable: true, get: function () { return links_2.NP_PLACES; } });
 // ---------------------------------------------------------------- reading
 class Reader {
     constructor(db) {
@@ -233,7 +192,7 @@ function shifts(r) {
     const run = (field, ids, fits) => { const s = findShift(ids, fits); if (s)
         out.push({ field, ...s }); };
     {
-        const t = TABLES.find(x => x.key === "official"), b = r.buf(t.file), n = r.rows(t), ids = Array.from({ length: n }, (_, i) => i4(b, i * 43 + 26));
+        const t = links_1.TABLES.find(x => x.key === "official"), b = r.buf(t.file), n = r.rows(t), ids = Array.from({ length: n }, (_, i) => i4(b, i * 43 + 26));
         run("official.city", ids, (i, id) => same(i4(b, i * 43 + 22), cityNation(id)));
     }
     {
@@ -241,14 +200,14 @@ function shifts(r) {
         run("club.second_stadium", ids, (i, id) => same(clubNation(i), stadiumNation(id)));
     }
     {
-        const t = TABLES.find(x => x.key === "comp_history"), b = r.buf(t.file), n = r.rows(t), ids = Array.from({ length: n }, (_, i) => i4(b, i * 26 + 18));
+        const t = links_1.TABLES.find(x => x.key === "comp_history"), b = r.buf(t.file), n = r.rows(t), ids = Array.from({ length: n }, (_, i) => i4(b, i * 26 + 18));
         const cc = r.buf("club_comp.dat"), nations = Array.from({ length: n }, (_, i) => { const c = i4(b, i * 26 + 4); return c >= 0 && (c + 1) * 107 <= cc.length ? i4(cc, c * 107 + 93) : -1; });
         run("comp_history.third", ids, (i, id) => same(nations[i], clubNation(id)));
     }
     return out;
 }
 // ---------------------------------------------------------------- the check
-const AWARD_HIST = "staff_comp_history.dat", SH = 58;
+const AWARD_HIST = "staff_comp_history.dat", SH = 58, AWARD_PLACES = [10, 26, 42];
 /** An updater of the community wrote the lines of the award history 40 bytes apart and each line over the end of the one before, so the
  *  third place holds the start of the next line (id, award, year). True when line i is like that. */
 const overwritten = (b, i, n) => i + 1 < n && b.readInt32LE(i * SH + 40) === i + 1 && b.readInt32LE(i * SH + 44) === b.readInt32LE((i + 1) * SH + 4) && b.readUInt16LE(i * SH + 48) === b.readUInt16LE((i + 1) * SH + 8);
@@ -267,14 +226,14 @@ function linkChecks(db) {
         }
     };
     // 1. past the end of the table
-    for (const t of TABLES)
+    for (const t of links_1.TABLES)
         scan(t.key, t.file, r.buf(t.file), 0, t.size, r.rows(t), t.places, i => r.record(t, i));
-    scan("person", "staff.dat", db.sbuf, 0, db.L.size, db.nStaff, staffPlaces(db.layout), i => r.person(i));
+    scan("person", "staff.dat", db.sbuf, 0, db.L.size, db.nStaff, (0, links_1.staffPlaces)(db.layout), i => r.person(i));
     if (db.layout === "v2" && db.nPf) {
         const owner = new Map();
         for (let s = 0; s < db.nStaff; s++)
             owner.set(db.sbuf.readInt32LE(s * db.L.size + S.LAYOUTS.v2.pf_ptr), s);
-        scan("person", "staff.dat", db.sbuf, db.pfOff, S.PREF_SIZE, db.nPf, exports.PREFS_PLACES, i => r.person(owner.get(i) ?? -1) || `#${i}`);
+        scan("person", "staff.dat", db.sbuf, db.pfOff, S.PREF_SIZE, db.nPf, links_1.PREFS_PLACES, i => r.person(owner.get(i) ?? -1) || `#${i}`);
     }
     {
         let owner = null;
@@ -283,7 +242,7 @@ function linkChecks(db) {
             for (let s = 0; s < db.nStaff; s++)
                 owner.set(db.sbuf.readInt32LE(s * db.L.size + db.L.np_ptr), s);
         } return r.person(owner.get(i) ?? -1) || `#${i}`; };
-        scan("person", "staff.dat", db.sbuf, db.npOff, S.NP_SIZE, db.nNp, exports.NP_PLACES, name, "links_np");
+        scan("person", "staff.dat", db.sbuf, db.npOff, S.NP_SIZE, db.nNp, links_1.NP_PLACES, name, "links_np");
     }
     // 2. award history
     {
@@ -338,7 +297,7 @@ function linkChecks(db) {
                 kind("staff.dat", s, r.person(s), "person.national_team", o + S.S_NATION_CONTRACTED, t, db.clubName(t));
         }
         for (const key of ["comp_history", "nat_comp_history"]) {
-            const t = TABLES.find(x => x.key === key), b = r.buf(t.file), nat = key === "nat_comp_history";
+            const t = links_1.TABLES.find(x => x.key === key), b = r.buf(t.file), nat = key === "nat_comp_history";
             for (let i = 0, n = r.rows(t); i < n; i++)
                 t.places.forEach(p => { if (p.target !== "club")
                     return; const o = i * t.size + p.at, v = b.readInt32LE(o); if (v >= 0 && v < r.n.club && (v >= db.nDom) !== nat)

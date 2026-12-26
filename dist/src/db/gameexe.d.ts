@@ -7,6 +7,8 @@ export interface GameExe {
 }
 /** The game exes in a database folder and the folder above it (5 to 32 MB, not a known tool). */
 export declare function gameExesNear(dir: string): GameExe[];
+/** place in the file of a virtual address of the exe (-1: not in it) */
+export declare function placeOf(b: Buffer): (va: number) => number;
 /** The names (lower case) of `wanted` that at least one of the exes still looks up: its text "\0name\0" is there and
  *  a 4-byte address in the exe points at it. An original exe looks up every name. */
 export declare function namesLookedUp(exes: GameExe[], wanted: string[]): Set<string>;

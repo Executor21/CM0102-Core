@@ -60,6 +60,7 @@ const text_1 = require("./text");
 const gamekeys_1 = require("./gamekeys");
 const codekeys_1 = require("./codekeys");
 const onoff_1 = require("./onoff");
+const links_1 = require("./links");
 const exenames_1 = require("./exenames");
 const eurocfg_1 = require("./eurocfg");
 const reslot_1 = require("./reslot");
@@ -978,17 +979,8 @@ function adaptApply(dir, outDir, choices, opts = {}) {
         F["club_comp.dat"] = Buffer.concat([F["club_comp.dat"], ...newComps]);
         for (let i = 0; i < NC; i++)
             F["nation_comp.dat"].writeInt32LE(sh(F["nation_comp.dat"].readInt32LE(i * COMP)), i * COMP);
-        for (const f of ["club.dat", "nat_club.dat"]) {
-            const b = F[f];
-            for (let i = 0; i + CLUB <= b.length; i += CLUB)
-                for (const o of [87, 91, 96])
-                    b.writeInt32LE(sh(b.readInt32LE(i + o)), i + o);
-        }
-        for (const f of ["club_comp_history.dat", "nation_comp_history.dat"]) {
-            const b = F[f];
-            for (let i = 0; i + 26 <= b.length; i += 26)
-                b.writeInt32LE(sh(b.readInt32LE(i + 4)), i + 4);
-        }
+        for (const p of (0, links_1.placesTo)("comp"))
+            (0, links_1.moveLinks)(F[p.file], p, sh); // divisions of the clubs, competitions of the histories
         for (const f of ["club_comp.dat", "nation_comp.dat", "club.dat", "nat_club.dat", "club_comp_history.dat", "nation_comp_history.dat"])
             changed.add(f);
         report.push(`The ${NC} national competitions moved up by ${SH} ids (nation_comp.dat, club.dat, nat_club.dat, both comp history files).`);
@@ -1016,21 +1008,12 @@ function adaptApply(dir, outDir, choices, opts = {}) {
                 total += n;
             }
         };
-        const whole = (file, size, offs) => move(file, 0, Infinity, size, offs);
-        const ids6 = (o) => [0, 4, 8, 12, 16, 20].map(x => o + x);
-        for (const f of ["club_comp_history.dat", "nation_comp_history.dat"])
-            whole(f, 26, [10, 14, 18, 22]); // winners
-        for (const f of ["club.dat", "nat_club.dat"])
-            whole(f, CLUB, [179, 183, 187]); // rivals
-        whole("staff_history.dat", 17, [10]);
-        for (const e of readIndex(ixB)) {
-            if (e.tid === S.T_STAFF) {
-                const v2 = ixB.readInt32LE(HDR + e.pos * ENT + 63) === 2, size = S.LAYOUTS[v2 ? "v2" : "v1"].size;
-                move("staff.dat", e.off, e.count, size, [S.S_NATION_CONTRACTED, S.S_CLUB, ...(v2 ? [] : ids6(S.V1_PREF_CLUBS))]);
-            }
-            if (e.tid === S.T_PREFS)
-                move("staff.dat", e.off, e.count, S.PREF_SIZE, ids6(S.PREF_CLUBS));
-        }
+        for (const p of (0, links_1.placesTo)("club"))
+            move(p.file, 0, Infinity, p.size, p.at); // winners, rivals, careers
+        const ix = readIndex(ixB), staff = ix.find(e => e.tid === S.T_STAFF), prefs = ix.find(e => e.tid === S.T_PREFS);
+        if (staff)
+            for (const p of (0, links_1.staffParts)("club", ixB.readInt32LE(HDR + staff.pos * ENT + 63) === 2 ? "v2" : "v1", { nStaff: staff.count, npOff: 0, nNp: 0, pfOff: prefs?.off ?? 0, nPf: prefs?.count ?? 0 }))
+                move("staff.dat", p.start, p.rows, p.place.size, p.place.at);
         return total;
     };
     let clubsAdded = 0;
@@ -1837,6 +1820,15 @@ function adaptApply(dir, outDir, choices, opts = {}) {
                 }
                 else if (ids.length)
                     report.push(`EXE: leagues NOT hidden on the selection screen (${!siteOk ? "the list code is not the 3.9.68 code" : !caveOk ? "no free space for the patch" : "no nation ids"})`);
+            }
+            {
+                const nb = F["nation.dat"] ?? rd(dir, "nation.dat");
+                let br = -1;
+                for (let i = 0; i + NATION <= nb.length; i += NATION)
+                    if (low((0, text_1.decodeText)(nb, i + 4, 51)) === "brazil")
+                        br = nb.readInt32LE(i);
+                if ((0, onoff_1.brazilCupClosed)(buf, at, br))
+                    report.push("WARNING: the Brazilian Champions Cup is switched off and Brazil can still be chosen for a new game. The game closes at once, with no message, when Brazil is played: do not choose it, or hide the switched-off leagues.");
             }
             // keep-names mode: the exe looks for the names of the database (no nation, competition or award of the database is renamed)
             if ((opts.keepNames && keepList.length) || played.length) {
