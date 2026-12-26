@@ -66,12 +66,29 @@ const database_1 = require("./database");
 const text_1 = require("./text");
 const S = __importStar(require("./schema"));
 const editor_1 = require("./editor");
+const config_1 = require("./config");
 const DATA = __importStar(require("./swapdata.json"));
 /** The list of leagues has no national cup for these places (their own nations never play in Europe). UefaSeeding::assign_uefa_cup_places (0x904580) looks for the
  *  winner of that cup and, without one, shows an error box again and again: here it goes on to the next club of the league, as it does for a nation without a league. */
 const NO_CUP = ["Japan", "Australia"], UEFA_NO_CUP = { at: 0x504819, old: "8d4c24588d", new: "e90a030000" };
 const RAW = DATA.default ?? DATA;
 const SLOTS = RAW.slots, NATION_KEYS = RAW.nationKeys;
+/** the divisions of a place with the clubs they need now (League Sizes can have changed them): the difference goes to the last rows of the division */
+function shapeOf(slot) {
+    const out = slot.shape.map(x => [...x]), rows = new Map();
+    for (const x of out)
+        rows.set(x[0], [...rows.get(x[0]) ?? [], x]);
+    for (const [d, l] of rows) {
+        const n = l.reduce((t, x) => t + x[2], 0);
+        let more = config_1.CONFIG.divisionClubs(d, n) - n;
+        for (let i = l.length - 1; more && i >= 0; i--) {
+            const k = Math.max(more, -l[i][2]);
+            l[i][2] += k;
+            more -= k;
+        }
+    }
+    return out;
+}
 /** the club cups of Asia and Oceania ask for the league and the cup of these nations: file offsets of the operands */
 const CONTINENTAL = RAW.continental;
 /** other spellings the exe takes for an award */
@@ -205,7 +222,7 @@ function missing(w, slotKey, holder) {
         if (row < 0 || w.comp(row).readInt32LE(93) !== holder)
             return `the database does not have the competition "${n}" of ${w.db.nations[holder]}`;
     }
-    for (const [d, r] of s.shape)
+    for (const [d, r] of shapeOf(s))
         for (const n of [d, r])
             if (n && !s.comps.some(c => c[0] === n) && w.findComp([w.log.current("comp", n), n]) < 0)
                 return `the database does not have the competition "${n}"`;
@@ -360,7 +377,7 @@ const oldNames = (w, s) => { const l = [adjective(w, s.oldNation), w.db.nations[
 function planComps(w, s, names, out, ren, adapt) {
     const map = new Map(), taken = new Set(), own = ownCompetitions(w, s.newNation), adj = adjective(w, s.newNation), auto = new Map();
     const tiers = new Map();
-    for (const [d, , , t] of s.slot.shape) {
+    for (const [d, , , t] of shapeOf(s.slot)) {
         if (!tiers.has(t))
             tiers.set(t, []);
         if (!tiers.get(t).includes(d))
@@ -584,10 +601,10 @@ function planClubs(w, s, map, side, adapt, order) {
     const next = () => at < clubs.length ? clubs[at++] : make();
     const comp = (n) => map.get(n) ?? w.findComp([w.log.current("comp", n), n]);
     // tier by tier, one club to each group in turn (the best clubs of a tier are spread over its groups)
-    const placed = [], tiers = [...new Set(slot.shape.map(x => x[3]))].sort((a, b) => a - b);
+    const placed = [], tiers = [...new Set(shapeOf(slot).map(x => x[3]))].sort((a, b) => a - b);
     for (const t of tiers) {
-        const groups = slot.shape.filter(x => x[3] === t).map(([d, r, n]) => ({ div: comp(d), res: r ? comp(r) : NONE, left: n }));
-        const lost = slot.shape.find(([d, r]) => comp(d) < 0 || (r && comp(r) < 0));
+        const groups = shapeOf(slot).filter(x => x[3] === t).map(([d, r, n]) => ({ div: comp(d), res: r ? comp(r) : NONE, left: n }));
+        const lost = shapeOf(slot).find(([d, r]) => comp(d) < 0 || (r && comp(r) < 0));
         if (lost)
             throw new binary_1.CMError(`the database does not have the competition "${comp(lost[0]) < 0 ? lost[0] : lost[1]}": make the database fit the game first (Adapt To CM0102 in CM Database Tool)`);
         while (groups.some(g => g.left > 0))
@@ -598,9 +615,12 @@ function planClubs(w, s, map, side, adapt, order) {
                 }
     }
     // where the original database says more (last division, last position), its places are dealt as they are, best clubs first
-    if (slot.places)
+    const lower = slot.lower === SHARED_LOWER ? comp(SHARED_LOWER) : map.get(slot.lower), same = slot.shape.every((x, i) => x[2] === shapeOf(slot)[i][2]);
+    if (slot.places && same)
         placed.splice(0, placed.length, ...slot.places.map(([d, r, l, p], i) => ({ club: placed[i].club, div: comp(d), res: r ? comp(r) : NONE, last: l ? comp(l) : NONE, pos: p })));
-    const lower = slot.lower === SHARED_LOWER ? comp(SHARED_LOWER) : map.get(slot.lower);
+    // with other sizes the clubs keep the divisions of these sizes; last season was played with the old ones, and the cups choose their clubs by it
+    else if (slot.places)
+        slot.places.forEach(([, , l, p], i) => { const x = placed[i] ?? (placed[i] = { club: next(), div: lower, res: NONE }); x.last = l ? comp(l) : NONE; x.pos = p; });
     if (lower < 0 && slot.lowerMin > 0)
         throw new binary_1.CMError(`the database does not have the competition "${SHARED_LOWER}"`);
     const rest = lower < 0 ? 0 : Math.max(slot.lowerMin, Math.min(slot.lowerMax, clubs.length - at));
@@ -810,7 +830,7 @@ function checkSwap(dir, p, adapt) {
         for (const x of s.awards)
             if (w.findAward(x.to) < 0)
                 out.push(`the award "${x.to}" is missing`);
-        for (const [d, r, n] of slot.shape) {
+        for (const [d, r, n] of shapeOf(slot)) {
             const id = rows.get(d), res = r ? rows.get(r) ?? w.findComp([w.log.current("comp", r), r]) : -1, c = count(id, res);
             if (c !== n)
                 out.push(`${w.compName(id)} has ${c} clubs instead of ${n}`);
@@ -876,7 +896,7 @@ function redealLeague(dir, nation, order) {
         throw new binary_1.CMError(`${nation} has too few clubs for its league: ${side.newClubs.length} are missing`);
     w.db.dirty.add("club.dat");
     const backup = w.db.save() ?? "", c = new Work(dir), short = [];
-    for (const [d, r, n] of slot.shape) {
+    for (const [d, r, n] of shapeOf(slot)) {
         const id = map.get(d), res = r ? map.get(r) ?? w.findComp([w.log.current("comp", r), r]) : -1;
         let k = 0;
         for (let i = 0; i < c.db.nDom; i++)

@@ -122,3 +122,4 @@ export * from "./movedates";
 export * from "./oldnations";
 export * from "./oldclubs";
 export * from "./europlaces";
+export * from "./sizes";

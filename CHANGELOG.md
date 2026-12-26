@@ -1,5 +1,11 @@
 # Changelog — cm0102-core
 
+## 2.3.0
+- **`db/sizes.ts` and `db/sizesdata.json`, new:** league sizes of 1980-81 for England, Greece, Italy, Russia and Croatia. `sizeChoices` says what a database has, `previewSizes` what would move, `writeSizes` moves the clubs (best up, weakest down, no more than needed) and returns the bytes of the exe. The bytes: counts, memory, dates of the rounds (a short loop with a table in the place of the old date calls), Greek, Russian and Croatian Cup, Coppa Italia, no real fixtures of 2001-02 for a Serie A of 16.
+- `db/config.ts`: `divisionClubs`, the clubs that a division needs now. `db/rules.ts` (`minClubs`) and `db/swap.ts` (places of a swap) ask it.
+- **`db/links.ts`, new:** every place outside staff.dat that holds the number of a stadium, a city or a club, checked against schema/schema.json by a test, and `moveLinks`, which gives them their new numbers after a delete.
+- Tests: `test/db/sizes23.test.ts`, `test/db/links23.test.ts`.
+
 ## 2.2.0
 - **`db/oldnations.ts`, new:** `oldNationChoices` says which old nations a database can bring back, `writeOldNation` does it: change of names with the switched-off row, titles of the national teams by year, clubs, people, cities, officials and competitions of the nations of today, names of competitions and awards, counters, euro.cfg. `takeCompetitions` moves the competitions of a nation after its place has changed hands. East Germany is made from the German clubs of its cities.
 - **`db/europlaces.ts`, new:** the exe hands out the places in the European cups by the rank of 51 nations. `europeanPlaces` counts what each round gets, `euroPlacesPatch` gives the numbers of the exe that a database with fewer nations needs. A short round stops the new game with "comp_stats..cpp 1664".

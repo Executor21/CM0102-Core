@@ -11,4 +11,6 @@ exports.CONFIG = {
     /** the name the ORIGINAL cm0102.exe looks for, of a record that the app renamed together with the exe (Database Builder). The checks and the
      *  fixed league sizes go by the original name, so a renamed league keeps its rules. Default: the name itself. */
     originalName: (kind, name) => { void kind; return name; },
+    /** clubs that the league code needs in a division (original name), when its size was changed (League Sizes in Database Builder). Default: the number of the original game. */
+    divisionClubs: (name, normal) => { void name; return normal; },
 };

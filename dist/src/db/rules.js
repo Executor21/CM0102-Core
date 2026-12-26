@@ -91,7 +91,7 @@ function renameProblem(kind, oldName, newName) {
 function assertRename(kind, oldName, newName) { const p = renameProblem(kind, oldName, newName); if (p)
     throw new binary_1.CMError(p); }
 /** fewest clubs a division must have (0: any number) */
-function minClubs(divisionName) { return gamekeys_1.DIVISION_MIN_CLUBS[config_1.CONFIG.originalName("comp", String(divisionName ?? "").trim())] ?? 0; }
+function minClubs(divisionName) { const n = config_1.CONFIG.originalName("comp", String(divisionName ?? "").trim()), min = gamekeys_1.DIVISION_MIN_CLUBS[n] ?? 0; return min ? config_1.CONFIG.divisionClubs(n, min) : 0; }
 function divisionCounts(db) {
     const m = new Map();
     for (let c = 0; c < db.nDom; c++) {
