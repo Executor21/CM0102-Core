@@ -8,8 +8,9 @@ export interface SizeDivision {
 }
 export interface SizeChoice {
     place: string; /** the nation that plays in it now */
-    nation: string;
-    divisions: SizeDivision[]; /** the exe that waits has the sizes of 1980-81 */
+    nation: string; /** the season of the other sizes */
+    season: string;
+    divisions: SizeDivision[]; /** the exe that waits has the other sizes */
     on: boolean; /** why it cannot be changed, "" = it can */
     why: string;
 }

@@ -1,18 +1,31 @@
+declare const _exports: {
+    cmDateToString: typeof cmDateToString;
+    cmAge: typeof cmAge;
+    shortPosition: typeof shortPosition;
+    fullPosition: typeof fullPosition;
+    contractTypeToStr: typeof contractTypeToStr;
+    transferStatusToStr: typeof transferStatusToStr;
+    squadStatusToStr: typeof squadStatusToStr;
+    squadStatusToLongStr: typeof squadStatusToLongStr;
+    squadStatusIndex: typeof squadStatusIndex;
+    transferStatusIndex: typeof transferStatusIndex;
+    SQUAD_SHORT: string[];
+};
+export = _exports;
 /**
  * "D.M.YYYY". The month table follows the record's own leap flag, as the game's does. (The Delphi original used the table of 1900 for every
  * year, so January and February of a leap year came out a day early.) A day outside the year counts on, as in the original.
  */
-export function cmDateToString(d: any): string;
+declare function cmDateToString(d: any): string;
 /** CMAge: Byte arithmetic like the original. */
-export function cmAge(today: any, born: any): number;
-export function shortPosition(p: any): string;
-export function fullPosition(p: any): string;
-export function contractTypeToStr(t: any): string;
-export function transferStatusToStr(s: any): "Unknown" | "Transfer listed by club" | "Transfer listed by request" | "Listed for loan";
-export function squadStatusToStr(s: any): string;
-export function squadStatusToLongStr(s: any): string;
+declare function cmAge(today: any, born: any): number;
+declare function shortPosition(p: any): string;
+declare function fullPosition(p: any): string;
+declare function contractTypeToStr(t: any): string;
+declare function transferStatusToStr(s: any): "Listed for loan" | "Transfer listed by club" | "Transfer listed by request" | "Unknown";
 /** Index (0..8) of the squad status, or -1 */
-export function squadStatusIndex(s: any): number;
+declare function squadStatusIndex(s: any): number;
+declare const squadStatusToStr: (s: any) => string;
+declare const squadStatusToLongStr: (s: any) => string;
 /** Transfer status index (0 club, 1 request, 2 loan) or -1 */
-export function transferStatusIndex(s: any): 0 | 2 | 1 | -1;
-export const SQUAD_SHORT: string[];
+declare function transferStatusIndex(s: any): -1 | 0 | 1 | 2;

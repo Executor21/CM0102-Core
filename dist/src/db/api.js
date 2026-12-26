@@ -420,3 +420,4 @@ __exportStar(require("./oldnations"), exports);
 __exportStar(require("./oldclubs"), exports);
 __exportStar(require("./europlaces"), exports);
 __exportStar(require("./sizes"), exports);
+__exportStar(require("./comps"), exports);

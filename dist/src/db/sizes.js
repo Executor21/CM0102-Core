@@ -38,7 +38,7 @@ exports.changedSizes = changedSizes;
 exports.sizeChoices = sizeChoices;
 exports.previewSizes = previewSizes;
 exports.writeSizes = writeSizes;
-// League Sizes: the leagues of a nation with the numbers of clubs of 1980-81.
+// League Sizes: the leagues of a nation with the numbers of clubs of 1980-81 (Germany: 1981-82, the first season with one Second Division, of 20 clubs).
 //
 // The league code of the exe holds the number of clubs, the number of rounds and the date of every round of a division. The changes of the exe are in
 // sizesdata.json (file offsets of the original 3.9.68 exe, old and new bytes): the counts, the memory for them, the dates of the rounds, and the cups that
@@ -121,7 +121,7 @@ function sizeChoices(dir) {
     return Object.entries(PLACES).map(([place, p]) => {
         const n = w.holder(p), lost = p.tiers.flat().find(([d]) => w.id(d) < 0);
         const divisions = p.tiers.flat().filter(([, a]) => a !== null).map(([d, normal, size, game]) => ({ name: w.name(w.id(d)) || d, clubs: w.count.get(w.id(d)) ?? 0, normal, size, game: game ?? normal }));
-        return { place, nation: n < 0 ? place : w.db.nationName(n), divisions, on: w.on.has(place), why: n >= 0 ? "" : lost ? `the database does not have the competition "${lost[0]}"` : "its divisions belong to different nations" };
+        return { place, nation: n < 0 ? place : w.db.nationName(n), season: p.season ?? "1980-81", divisions, on: w.on.has(place), why: n >= 0 ? "" : lost ? `the database does not have the competition "${lost[0]}"` : "its divisions belong to different nations" };
     });
 }
 /** moves the clubs of one place, in memory */

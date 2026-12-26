@@ -1,4 +1,4 @@
-# cm0102-core 2.5
+# cm0102-core 2.6
 
 Shared library for the CM Tools (Executor21): reads and writes the files of **Championship Manager 01/02** and
 **CM 01/02 Bosman Edition**. TypeScript, no GUI.

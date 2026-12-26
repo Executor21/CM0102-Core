@@ -1,5 +1,11 @@
 # Changelog — cm0102-core
 
+## 2.6.0
+- **`db/comps.ts` and `db/compsdata.json`, new:** promotion and relegation of 20 nations, and 51 cups. `placeChoices`, `placeOn`, `placePatch` for the first, `cupChoices`, `cupStates`, `cupPatch` for the second. They read who plays where and return the bytes of the exe; no database file changes. For a cup, the function that makes its rounds is written again in its own place as a short loop with a table of 49 bytes a round. No new section, no empty space of the exe is used. Only values that the game was seen to play come out, the rest is refused with a reason.
+- `germanCupFilling`: how many clubs of the lower divisions the German Cup takes, from the size of its two divisions and of the cup.
+- `db/sizesdata.json`: Germany (Second Division with 20 clubs, season 1981-82). `SizeChoice.season`.
+- Tests: `test/db/comps26.test.ts`.
+
 ## 2.5.0
 - **`db/config.ts`: `startYear`** (2001). The checks (dates of birth, career years, under-21 players), the fixes and the editor count from it, so a database that starts in 1980 is judged as one of 1980. `U21_FIRST_YEAR` is now the function `u21FirstYear()`, `GAME_YEAR` is gone.
 - `db/historyimport.ts`: `importHistoryData` takes the rows from memory (`FileData`), for programs that bring their own winners. A competition whose rows begin after the last one of the file is no longer left out. With a start year, a competition between nations that began later keeps one row with the year before the start (the game asks for it: "fifa_confed 881").

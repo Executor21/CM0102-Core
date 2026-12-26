@@ -63,7 +63,7 @@ const sized = (places) => { const m = api.changedSizes(places); config_1.CONFIG.
 const all = Object.keys(PLACES).map(place => ({ place, on: true }));
 (0, node_test_1.test)("2.3: every place gets exactly its clubs, and the way back gives the old numbers", { skip }, () => {
     const d = copy(), was = counts(d), r = api.writeSizes(d, all).reports, now = counts(d);
-    strict_1.default.deepEqual(["English Premier Division", "English First Division", "English Second Division", "English Conference", "Greek National A Division", "Greek National B Division", "Italian Serie A", "Croatian First Division", "Russian Premier Division", "Russian First Division"].map(n => now.get(n)), [22, 22, 24, 20, 18, 20, 16, 18, 18, 24]);
+    strict_1.default.deepEqual(["English Premier Division", "English First Division", "English Second Division", "English Conference", "Greek National A Division", "Greek National B Division", "Italian Serie A", "Croatian First Division", "Russian Premier Division", "Russian First Division", "German First Division", "German Second Division"].map(n => now.get(n)), [22, 22, 24, 20, 18, 20, 16, 18, 18, 24, 18, 20]);
     strict_1.default.equal([...now.values()].reduce((a, b) => a + b, 0), [...was.values()].reduce((a, b) => a + b, 0));
     for (const x of r)
         for (const y of x.divisions)

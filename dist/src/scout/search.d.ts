@@ -1,10 +1,15 @@
-/** Attribute search fields: key, dialog label, record ('p' player / 's' staff), field, dialog tab/column */
-export const ATTRIBUTES: (string | number)[][];
-export const CONTRACT_OPTIONS: string[];
-export const TRANSFER_STATUS_OPTIONS: string[];
-export const SQUAD_STATUS_OPTIONS: string[];
-export const CONTRACT_TYPE_OPTIONS: string[];
-export function defaultCriteria(): {
+declare const _exports: {
+    ATTRIBUTES: (string | number)[][];
+    CONTRACT_OPTIONS: string[];
+    TRANSFER_STATUS_OPTIONS: string[];
+    SQUAD_STATUS_OPTIONS: string[];
+    CONTRACT_TYPE_OPTIONS: string[];
+    defaultCriteria: typeof defaultCriteria;
+    buildPredicates: typeof buildPredicates;
+    searchPlayers: typeof searchPlayers;
+};
+export = _exports;
+declare function defaultCriteria(): {
     name: string;
     age: number[];
     nation: number;
@@ -67,6 +72,6 @@ export function defaultCriteria(): {
  * Behaviour notes (vs. the Delphi original): a maximum of 0 on Age / Release Fee / Value / Wage means "no upper limit"
  * (the original removed every player when only a minimum was entered).
  */
-export function buildPredicates(c: any, db: any): {}[];
+declare function buildPredicates(c: any, db: any): {}[];
 /** Runs the search. `onProgress(pct)` is optional. Returns an array of staff records. */
-export function searchPlayers(db: any, criteria: any, { onStatus, onProgress, yieldUI }?: {}): Promise<any[]>;
+declare function searchPlayers(db: any, criteria: any, { onStatus, onProgress, yieldUI }?: {}): Promise<any[]>;

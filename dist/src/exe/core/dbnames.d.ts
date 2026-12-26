@@ -1,23 +1,45 @@
-export function setRoomAbove(n: any): void;
-export const TABLES: string[];
-export namespace LABEL {
-    let club: string;
-    let comp: string;
-    let nation: string;
-    let award: string;
-    let colour: string;
-    let continent: string;
-}
-export namespace HOW {
-    let ref: string;
-    let same: string;
-    let place: string;
-    let near: string;
-    let similar: string;
-    let guess: string;
-}
-export const SIGNATURE: "CM Start Year names 1";
-export function pe(b: any): {
+declare const _exports: {
+    setRoomAbove: typeof setRoomAbove;
+    TABLES: string[];
+    LABEL: {
+        club: string;
+        comp: string;
+        nation: string;
+        award: string;
+        colour: string;
+        continent: string;
+    };
+    HOW: {
+        ref: string;
+        same: string;
+        place: string;
+        near: string;
+        similar: string;
+        guess: string;
+    };
+    SIGNATURE: string;
+    pe: typeof pe;
+    vaToOffset: typeof vaToOffset;
+    offsetToVa: typeof offsetToVa;
+    textAt: typeof textAt;
+    findLabelSites: typeof findLabelSites;
+    fold: typeof fold;
+    plain: typeof plain;
+    likeness: typeof likeness;
+    align: typeof align;
+    readDatabase: typeof readDatabase;
+    readDatabaseWith: typeof readDatabaseWith;
+    exeNames: typeof exeNames;
+    analyse: typeof analyse;
+    areaState: typeof areaState;
+    writeNames: typeof writeNames;
+    hasOurArea: typeof hasOurArea;
+    nickBlock: typeof nickBlock;
+    SIGNATURE2: string;
+};
+export = _exports;
+declare const setRoomAbove: (n: any) => void;
+declare function pe(b: any): {
     base: number;
     secs: {
         vsize: number;
@@ -26,26 +48,28 @@ export function pe(b: any): {
         raw: number;
     }[];
 } | null;
-export function vaToOffset(b: any, va: any, info: any): any;
-export function offsetToVa(b: any, off: any, info: any): any;
-export function textAt(b: any, off: any): string | null;
-export function findLabelSites(b: any): any[];
-export function fold(s: any): any;
-export function plain(s: any): any;
-export function likeness(a: any, b: any): number;
-export function align(a: any, b: any, like: any): Map<any, any>;
-export function readDatabase(dir: any): {
-    nationName(id: any): any;
+declare function vaToOffset(b: any, va: any, info: any): any;
+declare function offsetToVa(b: any, off: any, info: any): any;
+declare function textAt(b: any, off: any): string | null;
+declare function findLabelSites(b: any): any[];
+declare const fold: (s: any) => any;
+declare function plain(s: any): any;
+declare function likeness(a: any, b: any): number;
+declare function readDatabaseWith(file: any): {
+    nationName: (id: any) => any;
 };
-export function readDatabaseWith(file: any): {
-    nationName(id: any): any;
+declare function readDatabase(dir: any): {
+    nationName: (id: any) => any;
 };
-export function exeNames(b: any, N: any): {
+declare function hasOurArea(b: any, N: any): boolean;
+declare function nickBlock(b: any): number[] | null;
+declare function exeNames(b: any, N: any): {
     slots: any;
     readable: boolean;
     ours: boolean;
 };
-export function analyse(b: any, db: any, refs: any, N: any): {
+declare function align(a: any, b: any, like: any): Map<any, any>;
+declare function analyse(b: any, db: any, refs: any, N: any): {
     slots: any;
     total: any;
     missing: any;
@@ -62,12 +86,9 @@ export function analyse(b: any, db: any, refs: any, N: any): {
         [k: string]: any[];
     };
 };
-export function areaState(b: any, N: any): "original" | "ours";
-export function writeNames(input: any, names: any, N: any): {
+declare function areaState(b: any, N: any): "original" | "ours";
+declare function writeNames(input: any, names: any, N: any): {
     bytes: Uint8Array<ArrayBuffer>;
     places: number;
     used: number;
 };
-export function hasOurArea(b: any, N: any): boolean;
-export function nickBlock(b: any): number[] | null;
-export const SIGNATURE2: "CM Start Year names 2";
